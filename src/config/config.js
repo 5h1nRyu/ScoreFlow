@@ -10,35 +10,38 @@ const OVERVIEW_DURATION = Object.values(OVERVIEW_PHASES)
 
 // 集中管理项目公共配置
 const APP_CONFIG = Object.freeze({
-  // 是否使用纸张图片背景；false 时仅使用 backgroundColor
-  useBackgroundImage: true,
-  backgroundColor: "#ffffff",
+  // NASA-punk 机身底色；旧纸张背景仍可通过开关启用。
+  useBackgroundImage: false,
+  backgroundColor: "#ECE5D6",
+  // 图表阶段的创作者 logo、署名、装饰条、进度条及当前场次数共用颜色。
+  brandColor: "#D63A2C",
 
   layout: Object.freeze({
     // 页面外围留白分别相对于视口宽度和高度计算
-    pageMargin: Object.freeze({ horizontal: 0.025, top: 0.025, bottom: 0.05 }),
+    pageMargin: Object.freeze({ horizontal: 0.025, top: 0.025, bottom: 0.055 }),
     // 页面主体按标题和图表区从上到下紧凑排列
-    rows: Object.freeze({ title: 0.125, chart: 0.8 }),
-    // 两个表格分别占整页的比例；折线图自动使用扣除左右边距和当前表格后的空间
+    rows: Object.freeze({ title: 0.145, chart: 0.775 }),
+    // 比赛表与队伍表共用宽度；dataTable 为比例上限，按完整队名所需宽度收紧
     // 列间距包含在折线图区内，不额外占用页面宽度
-    chartColumns: Object.freeze({ gameTable: 0.25, teamTable: 0.3 })
+    chartColumns: Object.freeze({ dataTable: 0.29 })
   }),
 
   title: Object.freeze({
-    text: "M.LEAGUE 2026-2027赛季 9月 队伍积分演变",
-    fontSize: 80
+    fontSize: 60,
+    // 中西文可变字体均支持 100–900；900 使用真实 Black 字重，字号按 CSS 像素直接生效。
+    fontWeight: 900
   }),
 
   animation: Object.freeze({
-    // 每轮开始时只显示背景的时长，单位为毫秒；0 表示跳过
-    backgroundHoldDuration: 5000,
-    // 标题逐字淡入与折线图整体淡入共用的时长；0 表示立即显示
+    // 每轮开始时仅隐藏数据内容的时长；标题与面板装饰保持显示，0 表示跳过
+    backgroundHoldDuration: 1000,
+    // 折线图与首组比赛数据整体同步淡入的时长；主标题始终显示，0 表示立即显示
     entranceDuration: 2000,
     // 设置每个 game 对应的动画毫秒数
     gameDuration: 1500,
     // 限制单帧参与缩放计算的最大秒数
     maximumFrameDelta: 0.05,
-    // 比赛表退场与布局宽度变化同步完成，结束后才开始队伍表进场；0 表示立即切换
+    // 比赛表退场结束后才开始队伍表进场，期间布局宽度保持不变；0 表示立即切换
     gameTableExitDuration: 400,
     // 四段时长之和作为完整的队伍表总览阶段时间
     overview: OVERVIEW_PHASES,
@@ -67,37 +70,31 @@ const APP_CONFIG = Object.freeze({
     // 设置总分区域与条目右端的距离，单位为 CSS 像素
     totalScoreRightGap: 12,
     // 设置 info 表头字号及其与下方选手条目的距离，单位为 CSS 像素
-    headerFontSize: 36,
+    headerFontSize: 24,
     headerItemGap: 10,
     // 设置选手条目内各类文字的字号，单位为 CSS 像素
     itemFontSizes: Object.freeze({
-      playerName: 36,
-      totalScore: 36,
-      convertedTeamScore: 20,
-      stat: 28
+      playerName: 24,
+      totalScore: 28,
+      convertedTeamScore: 16,
+      stat: 22
     })
   }),
 
   teamTable: Object.freeze({
-    // 分别设置重排前后的排行榜标题
-    initialTitle: "初始队伍排名",
-    finalTitle: "最终队伍排名",
-    // 设置标题字号与单次淡出或淡入动画时长
-    titleFontSize: 40,
-    titleTransitionDuration: 180,
-    // 条目高度和间距均相对于 team-table 区域高度计算
-    itemHeightRatio: 0.075,
+    // 列表占满原标题空间；10 个条目 + 9 个间距刚好铺满列表。
+    itemHeightRatio: 0.0838,
     itemGapRatio: 0.018,
     // 队标高使用 CSS 像素
-    teamImageHeight: 80,
+    teamImageHeight: 38,
     // 控制重排后是否显示排名变化图标，并始终保留其布局空间
-    showRankChange: false,
+    showRankChange: true,
     // 设置重排过程中条目放大或缩小的最大比例
     reorderScaleAmplitude: 0.012,
     itemFontSizes: Object.freeze({
-      rank: 28,
-      teamName: 24,
-      score: 30,
+      rank: 26,
+      teamName: 21,
+      score: 24,
       rankChange: 20
     })
   }),
@@ -110,14 +107,14 @@ const APP_CONFIG = Object.freeze({
     // 控制 initialHoldDuration 阶段的小球巡线动画；false 时停留在右侧端点
     initialHoldTraversalEnabled: false,
     // 设置所有屏幕尺寸下的积分折线粗细
-    lineThickness: 6
+    lineThickness: 2.6
   }),
 
   labels: Object.freeze({
     // 控制折线末端的队伍名称显示
     enabled: true,
     // 设置标签字号的 CSS 像素值
-    fontSize: 24,
+    fontSize: 18,
     // 设置 Canvas 支持的标签字重
     fontWeight: 700,
     // 设置标签与折线末端圆点的水平间距
@@ -132,13 +129,10 @@ const APP_CONFIG = Object.freeze({
 
   xAxis: Object.freeze({
     labels: Object.freeze({
+      // 首尾日期文字由所选月份的 month.json 提供。
       showInNormal: true,
       showInOverview: true,
-      fontSize: 24,
-      // 初始积分（game -1）处的文字，仅从全景开始显示到本轮结束
-      initialText: "9/14",
-      // 从全景开始到本轮结束，最后一场 game 处显示的文字
-      finalText: "9/30"
+      fontSize: 18
     }),
     // 全景阶段期望显示的竖直网格线数量；间隔保持到下一轮开始
     overviewTargetGridLineCount: 12,
@@ -154,7 +148,7 @@ const APP_CONFIG = Object.freeze({
     labels: Object.freeze({
       showInNormal: true,
       showInOverview: true,
-      fontSize: 24
+      fontSize: 18
     }),
     // 限制动态 Y 轴范围的下限
     minimumRange: 50,

@@ -1,9 +1,13 @@
 (function exposeScoreChart(global) {
   "use strict";
 
-function createScoreChart(canvas, teams, games, config) {
-const ctx = canvas.getContext("2d");
+function createScoreChart(canvas, teams, games, config, renderOptions = {}) {
+const ctx = canvas.getContext("2d", { willReadFrequently: renderOptions.deviceScaleFactor !== undefined });
 const { chart, labels, xAxis, yAxis } = config;
+// Canvas and the right-hand tables share the same text and numeric font families.
+const fontStyles = getComputedStyle(document.documentElement);
+const textFontFamily = fontStyles.getPropertyValue("--heading-font-family").trim();
+const numberFontFamily = fontStyles.getPropertyValue("--mono").trim();
 const finalGame = games.length - 1;
 
 // 校验 Canvas 线条配置，避免无效数值导致图表样式异常
@@ -112,6 +116,11 @@ let width = 0;
 let height = 0;
 let lastTimelineState = null;
 
+// Keep labels legible inside the smaller mobile instrument without crowding its ten channels.
+function responsiveFontSize(size) {
+  return Math.min(size, Math.max(11, width * 0.026));
+}
+
 
 // 为全景展开提供起止平滑的缓动进度
 function easeInOut(progress) {
@@ -121,11 +130,13 @@ function easeInOut(progress) {
 
 // 根据窗口大小调整 Canvas 分辨率
 function resizeCanvas() {
-  // 限制最高设备像素比
-  const dpr = Math.min(
+  // 普通播放保留性能限制；导出使用协议的像素比，主画布和标签画布只缩放一次。
+  const presentationScale = Number(getComputedStyle(document.getElementById("presentation"))
+      .getPropertyValue("--presentation-scale")) || 1;
+  const dpr = (renderOptions.deviceScaleFactor ?? Math.min(
       window.devicePixelRatio || 1,
       2
-  );
+  )) * presentationScale;
 
   const nextWidth = canvas.clientWidth;
   const nextHeight = canvas.clientHeight;
@@ -318,7 +329,7 @@ function layoutLabels(items, top, bottom) {
     return [];
   }
 
-  const minimumGap = labels.fontSize + labels.verticalGap;
+  const minimumGap = responsiveFontSize(labels.fontSize) + labels.verticalGap;
   const availableHeight = bottom - top;
   const effectiveGap = items.length > 1
       ? Math.min(minimumGap, availableHeight / (items.length - 1))
@@ -363,6 +374,14 @@ function layoutLabels(items, top, bottom) {
   return arranged;
 }
 
+
+// 用物理像素清空整个画布，避免非整数 DPR 下边缘残留不足一像素的文字。
+function clearCanvas(context) {
+  context.save();
+  context.resetTransform();
+  context.clearRect(0, 0, context.canvas.width, context.canvas.height);
+  context.restore();
+}
 
 // 绘制当前动画帧
 function render(timelineState) {
@@ -526,13 +545,9 @@ function render(timelineState) {
       );
 
 
-  // 清空上一帧
-  ctx.clearRect(
-      0,
-      0,
-      width,
-      height
-  );
+  // Clear both layers even when the overview hides endpoint labels.
+  clearCanvas(ctx);
+  clearCanvas(labelCtx);
 
 
   const usesOverviewLabels = phase === "overview" || phase === "restart-hold";
@@ -544,7 +559,7 @@ function render(timelineState) {
       : xAxis.labels.showInNormal;
 
   // 设置 Y 轴文字样式
-  ctx.font = `600 ${yAxis.labels.fontSize}px "Courier New", monospace`;
+  ctx.font = `700 ${responsiveFontSize(yAxis.labels.fontSize)}px ${numberFontFamily}`;
 
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
@@ -673,7 +688,7 @@ function render(timelineState) {
   // 设置 X 轴文字样式
   ctx.textAlign = "center";
   ctx.textBaseline = "top";
-  ctx.font = `600 ${xAxis.labels.fontSize}px "Courier New", monospace`;
+  ctx.font = `700 ${responsiveFontSize(xAxis.labels.fontSize)}px ${numberFontFamily}`;
 
 
   // 全景及循环等待阶段共用间隔，下一轮开始时才恢复逐场竖线。
@@ -717,7 +732,10 @@ function render(timelineState) {
     ctx.fillStyle = "rgba(28,30,25,.78)";
     const drawXLabel = (game, text) => {
       if (!text || game < viewStart || game > viewEnd) return;
-      ctx.fillText(text, xAt(game), height - margin.bottom + 14);
+      // 端点日期也必须完整落在画布内，避免右边缘只露出一个字形碎片。
+      const halfWidth = ctx.measureText(text).width / 2;
+      const labelX = Math.min(width - halfWidth - 2, Math.max(halfWidth + 2, xAt(game)));
+      ctx.fillText(text, labelX, height - margin.bottom + 14);
     };
     if (usesOverviewLabels) {
       drawXLabel(-1, xAxis.labels.initialText);
@@ -835,6 +853,7 @@ function render(timelineState) {
         team.color;
 
     ctx.lineWidth = chart.lineThickness;
+    ctx.setLineDash([]);
 
     ctx.stroke();
 
@@ -900,16 +919,17 @@ function render(timelineState) {
 
 
   if (labels.enabled && phase !== "overview" && phase !== "restart-hold") {
-    const halfLabelHeight = labels.fontSize / 2;
+    const halfLabelHeight = responsiveFontSize(labels.fontSize) / 2;
     const arrangedLabels = layoutLabels(
         labelItems,
         margin.top + halfLabelHeight,
         height - margin.bottom - halfLabelHeight
     );
 
-    labelCtx.clearRect(0, 0, width, height);
     labelCtx.save();
-    labelCtx.font = `${labels.fontWeight} ${labels.fontSize}px "Courier New", monospace`;
+    const nameFont = `${labels.fontWeight} ${responsiveFontSize(labels.fontSize)}px ${textFontFamily}`;
+    const scoreFont = `${labels.fontWeight} ${responsiveFontSize(labels.fontSize)}px ${numberFontFamily}`;
+    labelCtx.font = nameFont;
     labelCtx.textAlign = "left";
     labelCtx.textBaseline = "middle";
 
@@ -922,7 +942,9 @@ function render(timelineState) {
     arrangedLabels.forEach((label) => {
       const labelX = label.tipX + labels.horizontalGap;
       labelCtx.fillStyle = label.color;
+      labelCtx.font = nameFont;
       labelCtx.fillText(label.shortName, labelX, label.labelY);
+      labelCtx.font = scoreFont;
       labelCtx.fillText(label.scoreText, labelX + scoreOffset, label.labelY);
     });
 
@@ -945,17 +967,32 @@ function render(timelineState) {
 
 }
 
-const resizeObserver = new ResizeObserver(() => {
+const resizeObserver = renderOptions.manual ? null : new ResizeObserver(() => {
   if (resizeCanvas() && lastTimelineState) {
     // 暂停时调整窗口也要重绘，但不推进动画或重复执行循环重置。
     render({ ...lastTimelineState, deltaSeconds: 0, didRestart: false });
   }
 });
-resizeObserver.observe(canvas);
+resizeObserver?.observe(canvas);
 resizeCanvas();
 
 return Object.freeze({
-  destroy() { resizeObserver.disconnect(); },
+  finishFrame() {
+    // 一像素同步读回会完成 Canvas 2D 的待绘制指令；预推进也真正绘制，避免指令积压。
+    ctx.getImageData(0, 0, 1, 1);
+  },
+  reset() {
+    displayedRange = initialDisplayedRange;
+    lastTimelineState = null;
+    clearCanvas(ctx);
+    clearCanvas(labelCtx);
+  },
+  destroy() {
+    resizeObserver?.disconnect();
+    lastTimelineState = null;
+    labelCanvas.width = 0;
+    labelCanvas.height = 0;
+  },
   render
 });
 }

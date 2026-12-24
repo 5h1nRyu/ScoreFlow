@@ -1,0 +1,58 @@
+{
+  "month": "2026-10",
+  "chart": {
+    "title": "M.LEAGUE 2026-2027赛季 10月 队伍积分演变",
+    "initialText": "10/1",
+    "finalText": "10/31"
+  },
+  "initialScores": {
+    "EX风林火山": -33,
+    "科乐美麻将格斗俱乐部": 11.1,
+    "雷电": -12.9,
+    "野兽X": 55.3,
+    "世嘉飒美凤凰": -122.8,
+    "赤坂驱动力": 1.8,
+    "涩谷ABEMAS": 70.1,
+    "U-NEXT海盗": 18.1,
+    "角川樱花骑士": 197.2,
+    "地球喷射机": -184.9
+  },
+  "hero": {
+    "team": "科乐美麻将格斗俱乐部",
+    "content": {
+      "label": "十月队伍积分冠军",
+      "teamName": ["科乐美", "麻将格斗俱乐部"],
+      "scoreLabel": "月间队伍得分",
+      "score": "+201.1",
+      "unit": "PT",
+      "metricsNote": "",
+      "metrics": [
+        {
+          "label": "月间顺位统计",
+          "value": "9-10-3-8",
+          "unit": "",
+          "format": "placements"
+        },
+        {
+          "label": "平均顺位",
+          "value": "2.33",
+          "unit": ""
+        },
+        {
+          "label": "一位率",
+          "value": "30.00%",
+          "unit": ""
+        },
+        {
+          "label": "避四率",
+          "value": "73.33%",
+          "unit": ""
+        }
+      ]
+    },
+    "assets": {
+      "portrait": "assets/portrait.png?v=20261101-alpha-cleanup",
+      "logo": "assets/logo.png"
+    }
+  }
+}
