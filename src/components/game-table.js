@@ -131,10 +131,10 @@
         if (points !== best) continue;
         const logo = createImage("calendar__logo", "icons", team);
         images.push(logo);
-        const { color, shortName } = teamInfo.get(team);
+        const { color } = teamInfo.get(team);
         const badge = createElement("div", "calendar__team");
         badge.style.setProperty("--team-color", color);
-        badge.append(createElement("strong", "calendar__name", shortName), logo);
+        badge.append(logo);
         stamp.append(badge);
       }
       const columns = Math.ceil(Math.sqrt(stamp.childElementCount));
@@ -154,8 +154,8 @@
         const t = Math.max(0, Math.min(1, elapsed / 420));
         const drop = Math.max(0, 1 - t / 0.58);
         const scale = 1 + 1.05 * drop ** 2 - 0.12 * Math.sin(Math.PI * t) ** 4;
-        stamp.style.opacity = String(Math.min(1, t * 3));
-        stamp.style.transform = `scale(${scale}) rotate(${-15 * drop}deg)`;
+        stamp.style.setProperty("--logo-opacity", String(Math.min(1, t * 3)));
+        stamp.style.setProperty("--logo-transform", `scale(${scale}) rotate(${-15 * drop}deg)`);
         stamp.style.zIndex = t > 0 && t < 1 ? "2" : "1";
       }
     }

@@ -220,18 +220,13 @@ body.page--image-background .presentation { background-image: url("../images/bac
   grid-auto-rows: minmax(0, 1fr); pointer-events: none;
 }
 .calendar__team {
-  display: flex; align-items: center; min-height: 0;
+  min-width: 0; min-height: 0;
   background: color-mix(in srgb, var(--team-color) 15%, #fffdf7);
-  border-left: 4px solid var(--team-color);
-  container-type: size;
 }
-.calendar__name {
-  flex: none; margin: 12px 1px 0 2px; font-weight: 900;
-  font-size: min(19cqw, 32cqh); line-height: 1.05; writing-mode: vertical-rl; text-orientation: upright;
-  color: color-mix(in srgb, var(--team-color) 62%, black);
+.calendar__logo {
+  display: block; width: 100%; height: 100%; object-fit: contain;
+  padding: 1px 2px 1px 16px;
+  opacity: var(--logo-opacity); transform: var(--logo-transform);
 }
-.calendar__logo { flex: 1; width: 0; height: 100%; object-fit: contain; min-width: 0; padding: 1px 2px; }
 .calendar__logo--missing { visibility: hidden; }
-.calendar__stamp--tie { top: 15px; }
-.calendar__stamp--tie .calendar__team { border-width: 2px; }
-.calendar__stamp--tie .calendar__name { margin: 0; font-size: min(28cqw, 46cqh); }
+.calendar__stamp--tie .calendar__logo { padding: 14px 1px 1px; }
