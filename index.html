@@ -7,7 +7,7 @@
     <meta name="description" content="ScoreFlow 赛事遥测终端 · M.LEAGUE 队伍积分动态回放与排名总览" />
     <title>ScoreFlow / 赛事遥测终端</title>
     <script src="src/config/config.js"></script>
-    <link rel="stylesheet" href="assets/css/styles.css?v=20261101-center" />
+    <link rel="stylesheet" href="assets/css/styles.css?v=20261225-winners" />
   </head>
   <body>
     <div id="presentation" class="presentation" aria-busy="true">
@@ -28,10 +28,10 @@
           <header class="panel-header"><h2 id="trajectoryHeading">积分演变</h2></header>
           <div class="chart-viewport"><canvas id="scoreChart" role="img" aria-label="各队伍随比赛进度连续变化的积分折线图"></canvas></div>
         </section>
-        <section class="dashboard__region table-instrument" aria-labelledby="dataPanelHeading">
-          <header class="panel-header"><h2 id="dataPanelHeading"><span id="dataPanelTitle">比赛记录</span></h2></header>
+        <section class="dashboard__region table-instrument" aria-label="一位选手与队伍排名">
+          <header class="panel-header"><h2 id="dataPanelTitle">队伍排名</h2></header>
           <div id="tableStage" class="table-stage">
-            <section id="gameTable" class="game-table" aria-label="当前两场比赛详情"></section>
+            <section id="gameTable" class="game-table" aria-label="各场一位选手"></section>
             <section id="teamTableSlot" class="team-table-slot" aria-label="队伍排名" hidden></section>
           </div>
         </section>
@@ -51,7 +51,7 @@
     <script src="src/components/score-chart.js"></script>
     <script src="src/components/game-table.js"></script>
     <script src="src/components/team-table.js"></script>
-    <script src="src/app.js?v=20261101-center"></script>
+    <script src="src/app.js?v=20261225-winners"></script>
     <script src="src/core/video-export.js"></script>
   </body>
 </html>

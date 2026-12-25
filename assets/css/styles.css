@@ -57,31 +57,59 @@ body.page--image-background .presentation { background-image: url("../images/bac
 .dashboard__region::before { top: 8px; right: 8px; }
 .dashboard__region::after { bottom: 8px; left: 8px; }
 .chart-instrument { grid-column: 2; margin-right: 14px; display: grid; grid-template-rows: 42px minmax(0, 1fr); }
-.table-instrument { grid-column: 3; display: grid; grid-template-rows: 42px minmax(0, 1fr); }
+.table-instrument { grid-column: 3; display: grid; grid-template-rows: auto minmax(0, 1fr); }
+.table-instrument .panel-header { height: 42px; }
+.table-instrument:has(.team-table-slot[hidden]) .panel-header { display: none; }
 .panel-header { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 0 26px 0 14px; border-bottom: 1px solid var(--seam); min-width: 0; }
 .panel-header h2 { display: flex; align-items: center; gap: 9px; white-space: nowrap; margin: 0; font-size: 13px; font-weight: 700; letter-spacing: .04em; }
 .chart-viewport { position: relative; min-width: 0; min-height: 0; padding: 20px 12px 0 0; }
 #scoreChart { opacity: 0; display: block; width: 100%; height: 100%; }
 /* 开场即显示机身、标题和面板装饰；仅数据内容等待入场。 */
 .dashboard[data-phase="background-hold"] .table-stage { visibility: hidden; }
-.table-stage { position: relative; min-height: 0; padding: 18px 14px 6px; }
+.table-stage { grid-row: 2; position: relative; min-height: 0; padding: 10px 19px 18px; }
 .game-table, .team-table-slot { width: 100%; height: 100%; }
-.game-table { position: relative; overflow: hidden; }
-.game-table--hidden { pointer-events: none; }
-.game-table__panel { display: grid; grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 15px; width: 100%; height: 100%; }
-.game-table__section { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: var(--game-table-header-item-gap); align-content: start; min-height: 0; }
-.game-table__header { display: flex; justify-content: space-between; align-items: center; min-height: 27px; border-bottom: 1px solid var(--ink); padding-bottom: 9px; gap: 8px; }
-.game-table__title { margin: 0; font: 700 min(var(--game-table-header-font-size), 27.84px)/1.2 var(--heading-font-family); letter-spacing: -.03em; }
-.game-table__list { display: grid; grid-template-rows: repeat(4, var(--game-table-item-height)); gap: var(--game-table-item-gap); align-content: start; min-height: 0; padding: 5px 0 0; margin: 0; list-style: none; }
-.game-table__row { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) max-content; align-items: center; height: var(--game-table-item-height); min-height: 0; color: var(--ink); border: 1px solid #C5C0B2; border-left: 4px solid var(--team-color); background: #E9E4D8; border-radius: 1px; }
-.game-table__row:first-child { background: #F8F5ED; }
-.game-table__identity { position: relative; z-index: 2; align-self: stretch; min-width: 0; overflow: hidden; }
-.game-table__portrait { position: absolute; z-index: 1; bottom: 0; left: 4px; width: auto; height: calc(100% * var(--game-table-player-image-height-ratio)); max-width: none; object-fit: contain; object-position: left bottom; filter: saturate(.8); }
-.game-table__portrait--missing { opacity: 0; }
-.game-table__name { position: relative; display: flex; align-items: center; height: 100%; padding-left: clamp(45px, 76.8px, 76px); overflow: hidden; font-size: min(var(--game-table-player-name-font-size), 28.416px); font-weight: 700; line-height: 1; white-space: nowrap; }
-.game-table__score { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: flex-end; justify-content: center; padding-right: var(--game-table-total-score-right-gap); font-family: var(--mono); font-variant-numeric: tabular-nums; }
-.game-table__score-total { font-size: min(var(--game-table-total-score-font-size), 31.68px); font-weight: 700; line-height: 1; letter-spacing: -.06em; white-space: nowrap; }
-.game-table__team-point { margin-top: 4px; color: var(--muted); font-size: min(var(--game-table-converted-score-font-size), 18.24px); line-height: 1; white-space: nowrap; }
+.game-table { overflow: hidden; }
+.game-table__track { display: grid; height: 100%; grid-template-columns: minmax(0, 1fr); }
+.game-table__card {
+  display: grid; grid-template-rows: 22% minmax(0, 1fr);
+  container-type: size; overflow: hidden; background: #f9f6ed;
+  border: 1px solid var(--seam); font-family: var(--title-font-family);
+}
+.game-table__header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 4%; gap: 10px; background: var(--panel);
+  border-bottom: 1px solid #d8d3c5; font-size: min(11cqh, 4.4cqw); font-weight: 700;
+}
+.game-table__title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.game-table__rank { flex: none; color: var(--muted); font-size: .9em; letter-spacing: .08em; }
+.game-table__entries { display: grid; grid-auto-rows: minmax(0, 1fr); }
+.game-table__entry {
+  position: relative; isolation: isolate; display: grid; align-items: center;
+  grid-template-columns: 18% minmax(0, 1fr) 34%; grid-template-rows: 48% 52%;
+  padding-left: 3%; border-bottom: 3px solid var(--team-color);
+}
+.game-table__entry::before {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(116deg, transparent 60%, var(--team-color) 60%); opacity: .18;
+}
+.game-table__logo, .game-table__portrait {
+  grid-row: 1 / -1; width: 100%; height: 100%; min-height: 0; object-fit: contain;
+}
+.game-table__logo { grid-column: 1; width: 82%; height: 76%; }
+.game-table__portrait { grid-column: 3; object-position: center bottom; }
+.game-table__logo--missing, .game-table__portrait--missing { visibility: hidden; }
+.game-table__name, .game-table__points { grid-column: 2; white-space: nowrap; font-weight: 900; }
+.game-table__name { font-size: min(18cqh, 6.8cqw); align-self: end; }
+.game-table__points { font-size: min(30cqh, 11cqw); align-self: start; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.game-table__unit { margin-left: .3em; font-size: .4em; }
+/* 同分共用一个场次表头，每人一行，整张卡片的高度与滚动距离不变。 */
+.game-table__card:not([data-winners="1"]) .game-table__entry {
+  container-type: size; grid-template-columns: 14% 40% 28% 18%; grid-template-rows: 100%;
+  border-bottom-width: 2px;
+}
+.game-table__card:not([data-winners="1"]) .game-table__name { align-self: center; font-size: min(50cqh, 5.5cqw); }
+.game-table__card:not([data-winners="1"]) .game-table__points { grid-column: 3; align-self: center; font-size: min(60cqh, 6cqw); }
+.game-table__card:not([data-winners="1"]) .game-table__portrait { grid-column: 4; }
 .team-table-slot { position: absolute; inset: 18px 14px 22px; width: calc(100% - 28px); height: calc(100% - 40px); }
 .team-table { display: flex; flex-direction: column; overflow: hidden; padding: 0; }
 [hidden], .team-table[hidden] { display: none !important; }
@@ -146,18 +174,18 @@ body.page--image-background .presentation { background-image: url("../images/bac
   outline-offset: -4px;
 }
 
-.dashboard--debug-layout :is(.game-table__panel, .game-table__section, .game-table__header,
-    .game-table__list, .team-table__list) {
+.dashboard--debug-layout :is(.game-table__track, .game-table__card, .game-table__header,
+    .game-table__entries, .team-table__list) {
   outline: 1px dashed #08916c;
   outline-offset: -1px;
 }
 
-.dashboard--debug-layout :is(.game-table__row, .team-table__row) {
+.dashboard--debug-layout :is(.game-table__entry, .team-table__row) {
   outline: 1px solid #d97706;
   outline-offset: -2px;
 }
 
-.dashboard--debug-layout :is(.game-table__identity, .game-table__score,
+.dashboard--debug-layout :is(.game-table__name, .game-table__points,
     .team-table__rank, .team-table__logo, .team-table__name,
     .team-table__score, .team-table__change) {
   outline: 1px dotted #9333ea;

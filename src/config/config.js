@@ -21,7 +21,7 @@ const APP_CONFIG = Object.freeze({
     pageMargin: Object.freeze({ horizontal: 0.025, top: 0.025, bottom: 0.055 }),
     // 页面主体按标题和图表区从上到下紧凑排列
     rows: Object.freeze({ title: 0.145, chart: 0.775 }),
-    // 比赛表与队伍表共用宽度；dataTable 为比例上限，按完整队名所需宽度收紧
+    // 一位选手卡与队伍表共用宽度；dataTable 为比例上限，按完整队名所需宽度收紧
     // 列间距包含在折线图区内，不额外占用页面宽度
     chartColumns: Object.freeze({ dataTable: 0.29 })
   }),
@@ -35,13 +35,13 @@ const APP_CONFIG = Object.freeze({
   animation: Object.freeze({
     // 每轮开始时仅隐藏数据内容的时长；标题与面板装饰保持显示，0 表示跳过
     backgroundHoldDuration: 1000,
-    // 折线图与首组比赛数据整体同步淡入的时长；主标题始终显示，0 表示立即显示
+    // 折线图淡入的时长；主标题始终显示，0 表示立即显示
     entranceDuration: 2000,
     // 设置每个 game 对应的动画毫秒数
-    gameDuration: 1500,
+    gameDuration: 1000,
     // 限制单帧参与缩放计算的最大秒数
     maximumFrameDelta: 0.05,
-    // 比赛表退场结束后才开始队伍表进场，期间布局宽度保持不变；0 表示立即切换
+    // 选手卡淡出结束后才开始队伍表进场，期间布局宽度保持不变；0 表示立即切换
     gameTableExitDuration: 400,
     // 四段时长之和作为完整的队伍表总览阶段时间
     overview: OVERVIEW_PHASES,
@@ -58,27 +58,14 @@ const APP_CONFIG = Object.freeze({
   }),
 
   gameTable: Object.freeze({
-    // 八名选手按照相邻两个 game 各自从上到下的顺序依次切换
-    rowTransitionDuration: 220,
-    rowTransitionDelay: 35,
-    // 设置单个选手条目高度与 game-table 区域高度的比例
-    itemHeightRatio: 0.08,
-    // 设置同一场比赛中相邻选手条目间距与 game-table 区域高度的比例
-    itemGapRatio: 0.016,
-    // 设置选手头像高度与条目高度的比例；大于 1 时头像可超出条目
-    playerImageHeightRatio: 1.2,
-    // 设置总分区域与条目右端的距离，单位为 CSS 像素
-    totalScoreRightGap: 12,
-    // 设置 info 表头字号及其与下方选手条目的距离，单位为 CSS 像素
-    headerFontSize: 24,
-    headerItemGap: 10,
-    // 设置选手条目内各类文字的字号，单位为 CSS 像素
-    itemFontSizes: Object.freeze({
-      playerName: 24,
-      totalScore: 28,
-      convertedTeamScore: 16,
-      stat: 22
-    })
+    // 每场移动一个卡位，间距为卡位高度的比例
+    visibleCards: 4,
+    gapRatio: 0.105,
+    // 快速阶段占每场时长的比例，以及该阶段完成的位移比例
+    fastTimeRatio: 0.4,
+    fastDistanceRatio: 0.9,
+    // 末场结束后，使用停留时间的前 36% 减速至静止
+    stopTimeRatio: 0.36
   }),
 
   teamTable: Object.freeze({

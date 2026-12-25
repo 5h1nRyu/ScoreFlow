@@ -10,7 +10,7 @@ const mime = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css
 const gameCount = JSON.parse(require("node:fs").readFileSync(path.join(root, "data/months/2026-10/games.json"), "utf8")).games.length;
 const heroTimeScale = 2; // HeroShow plays at half speed, including its display hold.
 const heroDuration = 6417 * heroTimeScale;
-const heroStart = 5000 + 2000 + (gameCount + 1) * 1500 + 400 + 7000;
+const heroStart = 5000 + 2000 + (gameCount + 1) * 1000 + 400 + 7000;
 const cycleDuration = heroStart + heroDuration + 3000;
 let server;
 let browser;
@@ -250,7 +250,7 @@ test("monthly selection updates chart content, opening scores, endpoint labels a
     try {
       const manifest = await page.evaluate(() => __VIDEO_EXPORT__.getManifest());
       assert.equal(manifest.name, config.chart.title);
-      assert.equal(manifest.durationMs, 5000 + 2000 + (games.games.length + 1) * 1500 + 400 + 7000 + heroDuration + 3000);
+      assert.equal(manifest.durationMs, 5000 + 2000 + (games.games.length + 1) * 1000 + 400 + 7000 + heroDuration + 3000);
       await prepare(page);
       const content = await page.evaluate(async () => {
         ScoreApplication.renderFrame({ timeMs: 7000, deltaMs: 0 });
@@ -407,8 +407,8 @@ test("1080p screenshots stay fixed across real waits, keyboard input, reset and 
     await prepare(page, o);
     const shots = new Map();
     let from = 0;
-    // Include opening, both halves of table changes, chart width change, titles and final hold.
-    for (const index of [0, 330, 428, 600, 630, 650, 800, 3390, 3500, 3600, 3605, 3610, 3700, 3990]) {
+    // Sample opening, winner transitions, chart width change, ranking reorder and final hold.
+    for (const index of [0, 330, 428, 600, 630, 650, 800, 4790, 4810, 4870, 4980, 5010, 5060, 5200]) {
       await advance(page, from, index);
       from = index + 1;
       const shot = await page.screenshot({ animations: "allow" });
@@ -418,14 +418,14 @@ test("1080p screenshots stay fixed across real waits, keyboard input, reset and 
     }
     await page.keyboard.press("Space");
     await page.waitForTimeout(80);
-    assert((await page.screenshot({ animations: "allow" })).equals(shots.get(3990)), "screenshot mismatch at frame 3990");
+    assert((await page.screenshot({ animations: "allow" })).equals(shots.get(5200)), "screenshot mismatch at frame 5200");
     await page.evaluate(() => __VIDEO_EXPORT__.reset());
     await advance(page, 0, 0);
     assert((await page.screenshot({ animations: "allow" })).equals(shots.get(0)), "screenshot mismatch at frame 0");
     await advance(page, 1, 630); // VideoMaker pre-roll for a segment starting inside a table entrance.
     assert((await page.screenshot({ animations: "allow" })).equals(shots.get(630)), "screenshot mismatch at frame 630");
-    await advance(page, 631, 3605); // Continue pre-roll to a segment inside the leaderboard reorder.
-    assert((await page.screenshot({ animations: "allow" })).equals(shots.get(3605)), "screenshot mismatch at frame 3605");
+    await advance(page, 631, 5010); // Continue pre-roll to a segment inside the leaderboard reorder.
+    assert((await page.screenshot({ animations: "allow" })).equals(shots.get(5010)), "screenshot mismatch at frame 5010");
     assert.deepEqual(page.pageErrors, []);
   } finally { await page.close(); }
 });
@@ -478,6 +478,7 @@ test("prepare settles missing optional images, including later games; no resourc
     await page.evaluate(() => __VIDEO_EXPORT__.reset());
     await advance(page, 0, 800);
     assert(await page.locator(".game-table__portrait--missing").count() > 0);
+    assert(await page.locator(".game-table__logo--missing").count() > 0);
     assert.deepEqual(requests, []);
   } finally { await page.close(); }
 });
@@ -516,22 +517,18 @@ test("zero-duration phases and odd debug game counts retain correct layout and i
     const body = (await response.text()).replace(/backgroundHoldDuration: 5000/, "backgroundHoldDuration: 0")
         .replace(/entranceDuration: 2000/, "entranceDuration: 0")
         .replace(/gameTableExitDuration: 400/, "gameTableExitDuration: 0")
-        .replace(/rowTransitionDuration: 220/, "rowTransitionDuration: 0")
-        .replace(/rowTransitionDelay: 35/, "rowTransitionDelay: 0")
         .replace(/finalGameId: -1/, "finalGameId: 2");
     await route.fulfill({ response, body });
   }));
   try {
-    assert.equal((await page.evaluate(() => __VIDEO_EXPORT__.getManifest())).durationMs, 16000 + heroDuration);
+    assert.equal((await page.evaluate(() => __VIDEO_EXPORT__.getManifest())).durationMs, 14000 + heroDuration);
     await prepare(page);
     await advance(page, 0, 0);
     assert.equal(await page.locator("#dashboard").getAttribute("data-phase"), "playing");
-    assert.equal(await page.locator("#gameTable .game-table__row").count(), 8);
-    assert(await page.locator("#gameTable .game-table__row").evaluateAll(rows => rows.every(row => row.style.opacity === "1")));
+    assert.equal(await page.locator("#gameTable .game-table__card").count(), 1);
     await advance(page, 1, 180);
-    assert.equal(await page.locator("#gameTable .game-table__row").count(), 4);
-    assert(await page.locator("#gameTable .game-table__row").evaluateAll(rows => rows.every(row => row.style.opacity === "1")));
-    await advance(page, 181, 360);
+    assert.equal(await page.locator("#gameTable .game-table__card").count(), 3);
+    await advance(page, 181, 240);
     assert.equal(await page.locator("#dashboard").getAttribute("data-phase"), "overview");
     assert(await page.locator("#teamTableSlot").isVisible());
     assert.equal(await page.locator(".team-table__title").count(), 0);
@@ -560,12 +557,12 @@ test("normal playback still pauses the whole page, resumes, reaches overview and
   const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
   const errors = [];
   page.on("pageerror", error => errors.push(error.message));
-  // Shorten only durations in the test to observe a full normal cycle without a 67-second wait.
+  // Shorten only durations in the test to observe a full normal cycle without a full-length replay.
   await page.route("**/src/config/config.js", async route => {
     const response = await route.fetch();
     const body = (await response.text()).replace(/backgroundHoldDuration: 5000/, "backgroundHoldDuration: 100")
         .replace(/entranceDuration: 2000/, "entranceDuration: 100")
-        .replace(/gameDuration: 1500/, "gameDuration: 150")
+        .replace(/gameDuration: 1000/, "gameDuration: 150")
         .replace(/restartDelay: 3000/, "restartDelay: 100");
     await route.fulfill({ response, body });
   });
@@ -609,7 +606,7 @@ test("simplified NASA-punk panels retain the original title, color portraits and
       await page.waitForFunction(() => document.querySelector("#dashboard").dataset.phase === "playing");
       assert.equal(await page.locator("#teamLegend, #playbackToggle, .mission-patch, .panel-code, .equipment-label").count(), 0);
       assert.equal(await page.locator("#dashboardTitleText").textContent(), JSON.parse(await readFile(path.join(root, "data/months/2026-10/month.json"), "utf8")).chart.title);
-      assert.equal(await page.locator(".game-table__portrait").first().evaluate(node => getComputedStyle(node).filter), "saturate(0.8)");
+      assert.equal(await page.locator(".game-table__portrait").first().evaluate(node => node.naturalWidth > 0), true);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), viewport.width);
       assert.equal(await page.locator("body").evaluate(body => getComputedStyle(body).backgroundColor), "rgb(0, 0, 0)");
       const rects = await page.locator(".dashboard__region").evaluateAll(nodes => nodes.map(node => {
@@ -680,7 +677,7 @@ test("ranking rows fill the panel and reserve a readable change column at every 
     }));
     try {
       await prepare(page, o);
-      await advance(page, 0, 1254); // Final ranking, after a complete short replay.
+      await advance(page, 0, 1050); // Final ranking, after a complete short replay.
       assert.equal(await page.locator(".team-table__title").count(), 0);
       assert.equal(await page.locator("#dataPanelTitle").textContent(), "队伍排名");
       assert.equal(await page.locator("#missionProgress").getAttribute("aria-valuenow"), "100");
@@ -844,7 +841,7 @@ test("export preparation rejects a missing title font", async () => {
   finally { await page.close(); }
 });
 
-test("opening keeps the chassis visible and fades the first table together with the chart", async () => {
+test("opening fades the chart and waits for the first game before sliding in a winner", async () => {
   const page=await openExport();
   try {
     await prepare(page);
@@ -859,8 +856,8 @@ test("opening keeps the chassis visible and fades the first table together with 
           header:getComputedStyle(document.querySelector('.panel-header')).visibility,
           table:getComputedStyle(document.querySelector('.table-stage')).visibility,
           chartOpacity:Number(getComputedStyle(document.querySelector('#scoreChart')).opacity),
-          tableOpacity:Number(getComputedStyle(document.querySelector('#gameTable')).opacity),
-          rows:[...document.querySelectorAll('#gameTable .game-table__row')].map(row=>({opacity:row.style.opacity,transform:row.style.transform})),
+          rankingTitle:document.querySelector("#dataPanelTitle").getClientRects().length,
+          cards:document.querySelectorAll(".game-table__card").length,
           progress:document.querySelector('#missionProgress').getAttribute('aria-valuenow')
         };
       },time);
@@ -870,28 +867,16 @@ test("opening keeps the chassis visible and fades the first table together with 
       assert.equal(state.panel,'visible');
       assert.equal(state.header,'visible');
       assert.equal(state.table,time<5000?'hidden':'visible');
-      assert.equal(state.tableOpacity,state.chartOpacity);
-      if(time>=5000) {
-        assert.equal(state.rows.length,8);
-        assert(state.rows.every(row=>row.opacity==='1' && row.transform==='none'));
-      }
+      assert.equal(state.rankingTitle,0);
+      assert.equal(state.cards,Number(time>=7000));
       assert.equal(state.chartOpacity,time<5000?0:time<7000?.5:1);
       assert.equal(state.progress,'0');
     }
-    const later=await page.evaluate(()=>{
-      const config=APP_CONFIG.gameTable;
-      const time=7000+2*APP_CONFIG.animation.gameDuration+config.rowTransitionDuration+config.rowTransitionDelay*7+config.rowTransitionDuration/2;
-      ScoreApplication.renderFrame({timeMs:time,deltaMs:0});
-      return [...document.querySelectorAll('#gameTable .game-table__row')].map(row=>row.style.transform);
-    });
-    assert(later.some(transform=>/^translateX\([1-9]/.test(transform)),'later games should still slide in');
-    const restarted=await page.evaluate(()=>{
+    await page.evaluate(() => {
       ScoreApplication.reset();
-      ScoreApplication.renderFrame({timeMs:6000,deltaMs:0});
-      return {opacity:document.querySelector('#gameTable').style.opacity,
-        stationary:[...document.querySelectorAll('#gameTable .game-table__row')].every(row=>row.style.transform==='none')};
+      ScoreApplication.renderFrame({ timeMs: 6000, deltaMs: 0 });
     });
-    assert.deepEqual(restarted,{opacity:'0.5',stationary:true});
+    assert.equal(await page.locator(".game-table__card").count(), 0);
   } finally {await page.close();}
 });
 
@@ -954,4 +939,82 @@ test("the ranking list leaves the bottom decorative pin unobstructed", async () 
       assert(gap>=5,'the last team row overlaps the bottom pin');
     } finally {await page.close();}
   }
+});
+
+test("winner cards share one smooth downward scroll and stop before fading into the rankings", async () => {
+  const page = await openExport();
+  try {
+    await prepare(page);
+    const { start, middle, fast, slow, next, hold, stopped, still, fade, overview } =
+        await page.evaluate(() => {
+          const root = document.getElementById("gameTable");
+          const at = timeMs => {
+            ScoreApplication.renderFrame({ timeMs, deltaMs: 0 });
+            const box = root.getBoundingClientRect();
+            const cards = [...root.querySelectorAll(".game-table__card")].map(card => {
+              const rect = card.getBoundingClientRect();
+              return { title: card.querySelector(".game-table__title").textContent,
+                y: rect.top - box.top, bottom: rect.bottom - box.top };
+            });
+            return { cards, height: box.height, opacity: Number(root.style.opacity),
+              ranking: document.getElementById("dataPanelTitle").getClientRects().length > 0 };
+          };
+          const end = 7000 + Number(document.getElementById("missionGameTotal").textContent) * 1000;
+          return { start: at(11000), middle: at(11200), fast: at(11400), slow: at(11700), next: at(12000),
+            hold: at(end), stopped: at(end + 360), still: at(end + 900), fade: at(end + 1200), overview: at(end + 1400) };
+        });
+    const top = state => state.cards[0].y;
+    const pitch = start.cards[1].y - top(start);
+    assert.equal(start.cards.length, 5);
+    assert(Math.abs(start.cards[0].bottom) < .1);
+    assert(top(middle) < 0 && middle.cards[0].bottom > 0);
+    assert(middle.cards[4].y < middle.height && middle.cards[4].bottom > middle.height);
+    assert.equal(fast.cards.filter(c => c.y >= 0 && c.bottom <= fast.height).length, 4);
+    for (const frame of [start, middle, fast, slow, next]) {
+      assert(!frame.ranking);
+      assert.equal(frame.opacity, 1);
+      frame.cards.forEach((card, i) => assert(Math.abs(card.y - top(frame) - i * pitch) < .1));
+    }
+    assert(Math.abs((top(fast) - top(start)) / pitch - .9) < .001);
+    assert(Math.abs((top(slow) - top(start)) / pitch - .95) < .001);
+    assert.deepEqual(next.cards.slice(1).map(c => c.title), start.cards.slice(0, 4).map(c => c.title));
+    assert(Math.abs(next.cards[1].y - top(start) - pitch) < .1);
+    assert(top(hold) < top(stopped));
+    assert.deepEqual(stopped, still);
+    assert.equal(top(still), top(fade));
+    assert.equal(fade.opacity, .5);
+    assert(overview.ranking && !overview.cards.length);
+    assert.deepEqual(page.pageErrors, []);
+  } finally { await page.close(); }
+});
+
+test("repeated winners keep both portraits and ties share a single fixed-height card", async () => {
+  const data = JSON.parse(await readFile(path.join(root, "data/months/2026-10/games.json"), "utf8"));
+  const players = data.games[0].players;
+  data.games[1].players = [...players].reverse();
+  for (let count = 2; count <= 4; count++) {
+    data.games[count].players = players.map((p, i) => ({ ...p, score: i < count ? players[0].score : p.score }));
+  }
+  const page = await openExport(options(), page => page.route("**/2026-10/games.json", route => route.fulfill({ json: data })));
+  try {
+    await prepare(page);
+    await page.evaluate(() => ScoreApplication.renderFrame({ timeMs: 11500, deltaMs: 0 }));
+    const cards = await page.locator(".game-table__card").evaluateAll(nodes => nodes.reverse().map(card => ({
+      height: card.offsetHeight,
+      rank: card.querySelector(".game-table__rank").textContent,
+      names: [...card.querySelectorAll(".game-table__name")].map(name => name.textContent),
+      images: [...card.querySelectorAll("img")].filter(img => img.naturalWidth > 0).length,
+      points: card.querySelector(".game-table__points").textContent
+    })));
+    assert.equal(cards.length, 5);
+    cards.forEach((card, index) => {
+      const count = Math.max(1, index);
+      assert.equal(card.height, cards[0].height);
+      assert.equal(card.rank, count > 1 ? "并列一位" : "一位");
+      assert.deepEqual(card.names, players.slice(0, count).map(p => p.name));
+      assert.equal(card.images, count * 2);
+      assert.equal(card.points, "+" + players[0].teamPoint.toFixed(1) + "PT");
+    });
+    assert.deepEqual(page.pageErrors, []);
+  } finally { await page.close(); }
 });

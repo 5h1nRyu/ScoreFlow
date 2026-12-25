@@ -258,8 +258,6 @@
         const progressElement = document.getElementById("missionProgress");
         progressElement.setAttribute("aria-valuenow", String(Math.round(progress)));
         progressElement.firstElementChild.style.width = progress + '%';
-        const isOverview = state.phase === "overview" || state.phase === "restart-hold" || state.heroActive;
-        document.getElementById("dataPanelTitle").textContent = isOverview ? "队伍排名" : "对局记录";
       });
       timeline.subscribe(state => { lastState = state; });
       const resizeObserver = manual ? null : new ResizeObserver(() => {

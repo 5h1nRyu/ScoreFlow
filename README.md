@@ -81,7 +81,7 @@ HeroShow 使用 Shadow DOM 隔离样式；素材在播放/导出前准备完成�
 
 推荐视口为 `1600 × 900` CSS 像素。输出 `3200 × 1800` 时使用 `deviceScaleFactor: 2`；输出 `3840 × 2160` 时使用 `deviceScaleFactor: 2.4`，主 Canvas 和标签 Canvas 的内部像素都按实际组件尺寸乘以该像素比，导出不受普通播放 DPR 上限 2 的限制。整个页面填满固定视口，截图使用 `animations: 'allow'`，无需 `fullPage` 或固定睡眠。
 
-导出时长是一轮完整循环，包含开场停留、入场、比赛动画、最后一场停留、比赛表退场、队伍排名四阶段及结尾 `restartDelay`。时长根据实际使用的数据和配置计算，不硬编码：
+导出时长是一轮完整循环，包含开场停留、入场、比赛动画、最后一场停留、选手卡淡出、队伍排名四阶段及结尾 `restartDelay`。时长根据实际使用的数据和配置计算，不硬编码：
 
 ```text
 durationMs = backgroundHoldDuration + entranceDuration
@@ -89,11 +89,11 @@ durationMs = backgroundHoldDuration + entranceDuration
            + gameTableExitDuration + overviewDuration + heroDuration + restartDelay
 ```
 
-以 48 场比赛、5000ms 开场停留、12834ms 特写和其余默认配置为例，一轮对应 **103734 ms**；实际时长以当前配置计算。`debug.finalGameId` 截断数据后，元数据时长同步缩短，最后一组也支持只有一场比赛。
+以 72 场比赛、12834 ms 特写及默认播放配置为例，一轮为 **99234 ms**。`debug.finalGameId` 截断数据后，导出时长同步缩短。
 
 `supportsSeeking` 固定为 `false`，因为 Y 轴缩放需要按固定帧间隔逐步平滑。每次 reset 后必须从全局帧 `0` 开始连续提交，`timeMs = index * 1000 / 60`；第 0 帧的 `deltaMs` 为 `0`，后续为 `1000 / 60`。导出中途片段时，由 VideoMaker 先顺序推进全部前置帧，不能把片段首帧重新编号为 0。重复帧、跳帧及不符合协议的帧时间会报错。当前效果不使用随机数，seed 被校验和保存，画面不依赖系统时钟或 `Math.random()`。
 
-所有可见动画由同一时间轴驱动，包括图表内容淡入、比赛表逐行错峰切换、排名变化标记、图表缩放与布局变化；组件不再通过实时计时器、CSS animation 或 transition 改变画面。比赛面板提前创建，后续比赛的头像及队标也在准备阶段完成解码，逐帧切换不会再发起资源请求。
+所有可见动画由同一时间轴驱动，包括图表内容淡入、一位选手卡滚动、排名变化标记、图表缩放与布局变化；组件不再通过实时计时器、CSS animation 或 transition 改变画面。比赛面板提前创建，后续比赛的头像及队标也在准备阶段完成解码，逐帧切换不会再发起资源请求。
 
 资源失败规则：
 
@@ -121,11 +121,11 @@ npm test
 - `pageMargin.horizontal`：页面左右两侧的外围留白。
 - `pageMargin.top`、`pageMargin.bottom`：页面顶部和底部的独立留白。
 - `rows`：主标题区和图表区的高度比例，默认分别为 14.5% 和 77.5%；顶部留白恢复为 2.5%，底部为 5.5%。
-- `chartColumns.dataTable`：比赛详情表与队伍排名表共用的宽度比例上限，默认 `0.29`；实际宽度按最长队名和固定列的字体测量结果收紧，仅保留约 4px 余量。
+- `chartColumns.dataTable`：选手卡与队伍排名表共用的宽度比例上限，默认 `0.29`；实际宽度按最长队名和固定列的字体测量结果收紧，仅保留约 4px 余量。
 
-按 16:9 视口优化布局。数据表根据最长完整队名、队标、排名、`-999.9` 分数列和排名变化列测量所需宽度，不超过配置的比例上限；其余宽度全部分配给左侧折线图。默认左右边距各为 2.5%，边距只计算一次；比赛表和队伍表始终共用同一列宽，普通播放调整窗口大小时会重新测量。表格比例上限必须为有限正数且给折线图留下正的宽度；纵向各组比例之和仍必须为 `1`。
+按 16:9 视口优化布局。数据表根据最长完整队名、队标、排名、`-999.9` 分数列和排名变化列测量所需宽度，不超过配置的比例上限；其余宽度全部分配给左侧折线图。默认左右边距各为 2.5%，边距只计算一次；选手卡和队伍表始终共用同一列宽，普通播放调整窗口大小时会重新测量。表格比例上限必须为有限正数且给折线图留下正的宽度；纵向各组比例之和仍必须为 `1`。
 
-比赛表退场后，队伍表开始进场；切换与重播过程中，数据表和折线图区均保持固定宽度。
+选手卡淡出后，队伍表开始进场；切换与重播过程中，数据表和折线图区均保持固定宽度。
 
 标题区由左对齐的原始赛事标题和右侧创作者署名组成。logo 位于 `assets/images/brand/zhutou-shenlong.svg`，嵌入上传的原图并通过 SVG 滤色保留原始轮廓与边缘，将底色透明化；页面以原素材的透明轮廓为遮罩，按 `brandColor` 着色并等比例缩放。后接「豬頭神龍」，采用本地 Noto Sans SC 800 字重，与 logo 的厚实笔画搭配。logo 缩至文字的可见高度并与文字下边沿对齐；logo 直接替代原来的 @，紧接「豬頭神龍」组成署名；下方放置与整组署名等宽、使用相同品牌色的实心矩形装饰条。署名字体和 logo 均在导出准备阶段等待就绪。大标题的英文和数字使用 [Roboto Condensed](https://github.com/google/fonts/blob/main/ofl/robotocondensed/METADATA.pb)，中文使用 [Noto Sans SC](https://github.com/google/fonts/blob/main/ofl/notosanssc/METADATA.pb)。两套本地可变字体都支持 100–900 字重，900 对应真实 Black，中文不再依赖系统等线的 700 字重。整行水平缩至 86%，保留窄长的航天仪表字形。字体随项目附带 SIL OFL 许可证，运行和导出不需要联网；准备阶段等待中西文字体全部就绪。图表队名和表格队名统一使用 Arial / Helvetica Neue / Microsoft YaHei；图表分数、坐标轴和表格分数统一使用 Cascadia Mono / Consolas 等宽字体，默认采用 700 字重。队伍名次使用 Roboto Condensed 900 字重，默认字号增至 26px。右下角场次文字保持加粗，仅当前场数使用 `brandColor`，斜杠和总场数使用原始墨色。可在 `title` 中调整：
 
@@ -137,10 +137,8 @@ npm test
 
 每轮循环先进入开场阶段，仅通过 `animation` 中两个配置控制（单位均为毫秒，允许为 `0`）：
 
-- `backgroundHoldDuration`：数据内容出现前的停留时长，默认 `5000`。主标题、创作者署名、面板背景、表头和装饰图钉从首帧起显示；仅图表画布及表格数据内容隐藏。
-- `entranceDuration`：chart 与首组比赛数据共用的入场时长，默认 `2000`。主标题始终可见，chart 和首组表头、选手、头像、分数整体同步淡入，期间比赛进度冻结在初始积分。
-
-背景停留阶段只显示标题和面板装饰；进入入场阶段后，首组比赛数据在原位与 chart 使用相同缓动渐显，不从右侧滑入。后续比赛继续使用逐行错峰滑入、滑出切换。每次循环都恢复首组并重播淡入；`entranceDuration` 为 `0` 时首组立即完整显示。
+- `backgroundHoldDuration` 控制开场停留时长，默认 1000 毫秒。面板背景、主标题、创作者署名和装饰图钉从首帧起显示。
+- `entranceDuration` 控制折线图淡入时长，默认 2000 毫秒。淡入期间保持初始积分，首张选手卡在第一场比赛开始时从上方滑入。
 
 `src/core/timeline.js` 提供页面级公共时间轴并统一驱动已注册组件，`src/components/score-chart.js` 只负责折线图本身的尺寸和绘制，`src/app.js` 负责数据加载与模块装配。新增依托比赛进度的组件时，可通过 `timeline.subscribe()` 订阅同一份时间状态。
 
@@ -153,7 +151,7 @@ npm test
 | 当前月份 | `data/active-month.json` |
 | 月度内容与月初积分 | `data/months/YYYY-MM/month.json` |
 | 选手头像 | `assets/images/players` |
-| 队伍排行榜队标 | `assets/images/icons` |
+| 选手卡和排行榜队标 | `assets/images/icons` |
 
 ## 图表线条样式
 
@@ -192,7 +190,7 @@ ScoreFlow/
 │   │   └── styles.css              # 页面布局和组件样式
 │   └── images/
 │       ├── players/                # 以选手 name 命名的 PNG 头像
-│       └── teams/                  # 以 team 命名的 PNG 队标
+│       └── icons/                  # 以 team 命名的 PNG 队标
 ├── data/
 │   ├── active-month.json           # 当前月份与已登记月份
 │   ├── teams.json                  # 公共队伍属性、队员名单及可选 heroColor
@@ -203,7 +201,7 @@ ScoreFlow/
 │           └── assets/            # 当月特写合影和队标
 ├── src/
 │   ├── components/
-│   │   ├── game-table.js           # 比赛详情表及逐项切换动画
+│   │   ├── game-table.js           # 一位选手卡及纵向滚动动画
 │   │   ├── team-table.js           # 队伍总分排名及重排动画
 │   │   └── score-chart.js          # 折线图计算与 Canvas 绘制
 │   ├── config/
@@ -248,37 +246,23 @@ APP_CONFIG / SHOW_DEFAULTS → 公共布局与动画
 
 模块通过 `globalThis` 暴露只读入口，避免跨层访问内部状态。时间轴只发布状态而不负责绘图，因此后续组件可以订阅同一时间轴，与积分图表保持同步。
 
-## 比赛详情表
+## 一位选手卡
 
-右上区域的 `game-table` 从 `data/months/YYYY-MM/games.json` 读取按 `gameId` 连续排列的 game 数据，并使用每个 game 的 `info` 字符串作为表头。详情表与折线图订阅同一条公共时间轴：积分图每个 game 更新一次，详情表则将相邻的两个 game 组成一组，每两个 game 更新一次。切换时，旧的八个条目按照两个 game 各自从上到下的顺序向左滑出，新条目随后从右滑入。时间轴进入 `game-table-exit` 后比赛详情开始退场，随后进入 `overview` 才显示 `team-table` 容器；循环重启时先隐藏并重置表格，待开场完成后再从右侧进入前两个 game。
+比赛回放期间，右侧每场新增一张卡片。卡片显示场次信息、一位选手的照片、姓名、队标和本场获得的 PT。以 `score` 最高者为一位，显示的 PT 取自 `teamPoint`。并列一位的选手共用场次表头，按原数据顺序分行显示，卡片高度保持一致。
 
-每轮新增的 `game -1` 到 `game0` 折线动画不会延后比赛详情：`game-table` 的内容及换组动画相对公共播放头前移一个 `gameDuration`。该偏移不影响总览切换，最后一组比赛仍会额外展示一个 `gameDuration`，再经过独立的比赛表退场阶段，才进入 `overview` 并切换到 `team-table`。
+每场默认 1 秒。新卡片从上方滑入，之前的卡片同步向下移动，直至滑出底部。前 0.4 秒平滑加速再减速，移动一个卡位的 90%，余下 0.6 秒慢速移动剩余的 10%。末场结束后减速至静止，短暂停留，再整体淡出并切换到队伍排名。
 
-可在 `src/config/config.js` 的 `gameTable.itemFontSizes` 中调整选手条目内的字号，数值单位均为 CSS 像素：
+可在 `src/config/config.js` 的 `gameTable` 中调整滚动参数。一个卡位包含卡片高度和相邻间距。
 
-- `playerName`：选手名字号。
-- `totalScore`：总分字号。
-- `convertedTeamScore`：换算队伍得分字号。
+| 参数 | 默认值 | 含义 |
+| --- | ---: | --- |
+| `visibleCards` | 4 | 慢速阶段完整显示的卡片数量 |
+| `gapRatio` | 0.105 | 间距占一个卡位的比例 |
+| `fastTimeRatio` | 0.4 | 快速阶段占每场时长的比例 |
+| `fastDistanceRatio` | 0.9 | 快速阶段完成的位移比例，需大于 `fastTimeRatio` |
+| `stopTimeRatio` | 0.36 | 末场停留时间中用于减速的比例 |
 
-`gameTable` 还提供以下条目布局配置：
-
-- `headerFontSize`：每场比赛 `info` 表头的字号，单位为 CSS 像素。
-- `headerItemGap`：`info` 表头与下方首个选手条目的距离，单位为 CSS 像素。
-- `itemHeightRatio`：单个选手条目高度与整个 `game-table` 区域高度的比例。
-- `itemGapRatio`：同一场比赛中相邻选手条目间距与整个 `game-table` 区域高度的比例。
-- `playerImageHeightRatio`：头像高度与条目高度的比例；大于 `1` 时头像会从条目顶部伸出，且不会被条目裁切。
-- `totalScoreRightGap`：总分区域与条目右端的距离，单位为 CSS 像素。
-
-头像保持原始比例，并以头像左下角和条目左下角为锚点。背景队标同样保持原始比例，以右上角为锚点缩放至铺满整个条目，超出条目的部分不会显示。
-
-比赛条目仅展示选手信息与得分，得分靠右排列。选手所属队伍根据 `teams.json` 中的队员名单动态取得，不在每场比赛中重复保存。
-
-人物头像和队标不存储在 JSON 中，按以下固定约定添加 PNG 文件：
-
-- 人物头像：`assets/images/players/<name>.png`
-- 队标：`assets/images/teams/<team>.png`
-
-例如 `name` 为 `player04`、`team` 为 `team04` 时，对应文件分别为 `players/player04.png` 和 `teams/team04.png`。资源尚未添加或加载失败时，组件会保留排版空间并隐藏破损图片。
+选手与队伍的对应关系由 `data/teams.json` 提供。头像读取 `assets/images/players/<选手名>.png`，队标读取 `assets/images/icons/<队伍全名>.png`。缺图时保留排版空间并隐藏图片。
 
 ## 数据文件
 
@@ -318,8 +302,8 @@ APP_CONFIG / SHOW_DEFAULTS → 公共布局与动画
 
 可在 `src/config/config.js` 的 `animation` 中调整：
 
-- `gameDuration`：每个 game 的动画时长，也用于每轮的 `game -1` 到 `game0` 动画，以及到达最后一个 game 后的额外停留。
-- `gameTableExitDuration`：比赛表整体退场的时间，默认 `400` 毫秒；必须为有限非负数，设为 `0` 时立即完成。此阶段独立于后续四个总览阶段，每轮总时长额外增加该值，并随空格暂停、恢复。
+- `gameDuration`：每个 game 的动画时长，默认 1000 毫秒，也用于每轮的 `game -1` 到 `game0` 动画，以及到达最后一个 game 后的额外停留。
+- `gameTableExitDuration`：选手卡整体淡出的时间，默认 `400` 毫秒；必须为有限非负数，设为 `0` 时立即完成。此阶段独立于后续四个总览阶段，每轮总时长额外增加该值，并随空格暂停、恢复。
 - `overview.teamTableEnterDuration`：队伍排名表按初始分数进场的动画时长；折线图也会在此阶段完成全景展开。
 - `overview.initialHoldDuration`：初始排名进场后的停留时长。
 - `overview.reorderDuration`：积分数字变化及最终排名重排的动画时长。
@@ -368,4 +352,4 @@ python3 -m http.server 8000
 
 然后访问 `http://localhost:8000/`。
 
-播放过程中按空格键可暂停整个动画，再按一次从原位置继续。暂停同时冻结开场停留停留、标题与图表入场、折线图、比赛表格切换、队伍总览及循环等待，不显示额外控件或状态提示；长按空格不会重复切换。
+播放过程中按空格键可暂停整个动画，再按一次从原位置继续。暂停同时冻结开场停留停留、标题与图表入场、折线图、选手卡滚动、队伍总览及循环等待，不显示额外控件或状态提示；长按空格不会重复切换。
