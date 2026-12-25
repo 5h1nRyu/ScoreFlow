@@ -57,9 +57,7 @@ body.page--image-background .presentation { background-image: url("../images/bac
 .dashboard__region::before { top: 8px; right: 8px; }
 .dashboard__region::after { bottom: 8px; left: 8px; }
 .chart-instrument { grid-column: 2; margin-right: 14px; display: grid; grid-template-rows: 42px minmax(0, 1fr); }
-.table-instrument { grid-column: 3; display: grid; grid-template-rows: auto minmax(0, 1fr); }
-.table-instrument .panel-header { height: 42px; }
-.table-instrument:has(.team-table-slot[hidden]) .panel-header { display: none; }
+.table-instrument { grid-column: 3; display: grid; grid-template-rows: 42px minmax(0, 1fr); }
 .panel-header { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 0 26px 0 14px; border-bottom: 1px solid var(--seam); min-width: 0; }
 .panel-header h2 { display: flex; align-items: center; gap: 9px; white-space: nowrap; margin: 0; font-size: 13px; font-weight: 700; letter-spacing: .04em; }
 .chart-viewport { position: relative; min-width: 0; min-height: 0; padding: 20px 12px 0 0; }

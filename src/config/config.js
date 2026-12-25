@@ -38,7 +38,7 @@ const APP_CONFIG = Object.freeze({
     // 折线图淡入的时长；主标题始终显示，0 表示立即显示
     entranceDuration: 2000,
     // 设置每个 game 对应的动画毫秒数
-    gameDuration: 1000,
+    gameDuration: 1500,
     // 限制单帧参与缩放计算的最大秒数
     maximumFrameDelta: 0.05,
     // 选手卡淡出结束后才开始队伍表进场，期间布局宽度保持不变；0 表示立即切换
@@ -62,7 +62,7 @@ const APP_CONFIG = Object.freeze({
     visibleCards: 4,
     gapRatio: 0.105,
     // 快速阶段占每场时长的比例，以及该阶段完成的位移比例
-    fastTimeRatio: 0.6,
+    fastTimeRatio: 0.4,
     fastDistanceRatio: 0.9,
     // 末场结束后，使用停留时间的前 36% 减速至静止
     stopTimeRatio: 0.36

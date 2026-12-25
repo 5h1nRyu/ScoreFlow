@@ -89,7 +89,7 @@ durationMs = backgroundHoldDuration + entranceDuration
            + gameTableExitDuration + overviewDuration + heroDuration + restartDelay
 ```
 
-以 72 场比赛、12834 ms 特写及默认播放配置为例，一轮为 **99234 ms**。`debug.finalGameId` 截断数据后，导出时长同步缩短。
+以 72 场比赛、12834 ms 特写及默认播放配置为例，一轮为 **135734 ms**。`debug.finalGameId` 截断数据后，导出时长同步缩短。
 
 `supportsSeeking` 固定为 `false`，因为 Y 轴缩放需要按固定帧间隔逐步平滑。每次 reset 后必须从全局帧 `0` 开始连续提交，`timeMs = index * 1000 / 60`；第 0 帧的 `deltaMs` 为 `0`，后续为 `1000 / 60`。导出中途片段时，由 VideoMaker 先顺序推进全部前置帧，不能把片段首帧重新编号为 0。重复帧、跳帧及不符合协议的帧时间会报错。当前效果不使用随机数，seed 被校验和保存，画面不依赖系统时钟或 `Math.random()`。
 
@@ -248,9 +248,9 @@ APP_CONFIG / SHOW_DEFAULTS → 公共布局与动画
 
 ## 一位选手卡
 
-比赛回放期间，右侧每场新增一张卡片。卡片显示场次信息、一位选手的照片、姓名、队标和本场获得的 PT。以 `score` 最高者为一位，显示的 PT 取自 `teamPoint`。并列一位的选手共用场次表头，按原数据顺序分行显示，卡片高度保持一致。
+比赛回放期间，右侧「对局一位」每场新增一张卡片。卡片显示场次信息、一位选手的照片、姓名、队标和本场获得的 PT。以 `score` 最高者为一位，显示的 PT 取自 `teamPoint`。并列一位的选手共用标有「并列」的场次表头，按原数据顺序分行显示，卡片高度保持一致。
 
-每场默认 1 秒。新卡片从上方滑入，之前的卡片同步向下移动，直至滑出底部。前 0.6 秒平滑加速再减速，移动一个卡位的 90%，余下 0.4 秒慢速移动剩余的 10%。末场结束后减速至静止，短暂停留，再整体淡出并切换到队伍排名。
+每场默认 1.5 秒。新卡片从上方滑入，之前的卡片同步向下移动，直至滑出底部。前 0.6 秒平滑加速再减速，移动一个卡位的 90%，余下 0.9 秒慢速移动剩余的 10%。末场结束后减速至静止，短暂停留，再整体淡出并切换到队伍排名。
 
 可在 `src/config/config.js` 的 `gameTable` 中调整滚动参数。一个卡位包含卡片高度和相邻间距。
 
@@ -258,7 +258,7 @@ APP_CONFIG / SHOW_DEFAULTS → 公共布局与动画
 | --- | ---: | --- |
 | `visibleCards` | 4 | 慢速阶段完整显示的卡片数量 |
 | `gapRatio` | 0.105 | 间距占一个卡位的比例 |
-| `fastTimeRatio` | 0.6 | 快速阶段占每场时长的比例 |
+| `fastTimeRatio` | 0.4 | 快速阶段占每场时长的比例 |
 | `fastDistanceRatio` | 0.9 | 快速阶段完成的位移比例，需大于 `fastTimeRatio` |
 | `stopTimeRatio` | 0.36 | 末场停留时间中用于减速的比例 |
 
@@ -302,7 +302,7 @@ APP_CONFIG / SHOW_DEFAULTS → 公共布局与动画
 
 可在 `src/config/config.js` 的 `animation` 中调整：
 
-- `gameDuration`：每个 game 的动画时长，默认 1000 毫秒，也用于每轮的 `game -1` 到 `game0` 动画，以及到达最后一个 game 后的额外停留。
+- `gameDuration`：每个 game 的动画时长，默认 1500 毫秒，也用于每轮的 `game -1` 到 `game0` 动画，以及到达最后一个 game 后的额外停留。
 - `gameTableExitDuration`：选手卡整体淡出的时间，默认 `400` 毫秒；必须为有限非负数，设为 `0` 时立即完成。此阶段独立于后续四个总览阶段，每轮总时长额外增加该值，并随空格暂停、恢复。
 - `overview.teamTableEnterDuration`：队伍排名表按初始分数进场的动画时长；折线图也会在此阶段完成全景展开。
 - `overview.initialHoldDuration`：初始排名进场后的停留时长。

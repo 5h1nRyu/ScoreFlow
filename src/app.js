@@ -246,7 +246,13 @@
       // 先设置表格可见性，再测量尺寸、绘制当前帧。
       // During the wipe, keep the completed ScoreFlow overview underneath.
       const scoreState = state => state.heroActive ? { ...state, phase: "restart-hold" } : state;
-      timeline.subscribe(state => gameTable.render(scoreState(state)));
+      const panelTitle = document.getElementById("dataPanelTitle");
+      timeline.subscribe(state => {
+        const view = scoreState(state);
+        gameTable.render(view);
+        const heading = view.phase === "overview" || view.phase === "restart-hold" ? "队伍排名" : "对局一位";
+        if (panelTitle.textContent !== heading) panelTitle.textContent = heading;
+      });
       timeline.subscribe(state => teamTable.render(scoreState(state)));
       timeline.subscribe(state => chart.render(scoreState(state)));
       timeline.subscribe(heroShow.render);

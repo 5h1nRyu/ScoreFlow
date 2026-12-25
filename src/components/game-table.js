@@ -20,10 +20,8 @@
     const winners = game.players.filter(player => player.score === top);
     const card = createElement("article", "game-table__card");
     const header = createElement("header", "game-table__header");
-    header.append(
-        createElement("span", "game-table__title", game.info),
-        createElement("span", "game-table__rank", winners.length > 1 ? "并列一位" : "一位")
-    );
+    header.append(createElement("span", "game-table__title", game.info));
+    if (winners.length > 1) header.append(createElement("span", "game-table__rank", "并列"));
     const entries = createElement("div", "game-table__entries");
     card.dataset.winners = winners.length;
     for (const player of winners) {

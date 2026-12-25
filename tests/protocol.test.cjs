@@ -10,7 +10,9 @@ const mime = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css
 const gameCount = JSON.parse(require("node:fs").readFileSync(path.join(root, "data/months/2026-10/games.json"), "utf8")).games.length;
 const heroTimeScale = 2; // HeroShow plays at half speed, including its display hold.
 const heroDuration = 6417 * heroTimeScale;
-const heroStart = 5000 + 2000 + (gameCount + 1) * 1000 + 400 + 7000;
+const gameDuration = 1500;
+const overviewStart = 5000 + 2000 + (gameCount + 1) * gameDuration + 400;
+const heroStart = overviewStart + 7000;
 const cycleDuration = heroStart + heroDuration + 3000;
 let server;
 let browser;
@@ -250,7 +252,7 @@ test("monthly selection updates chart content, opening scores, endpoint labels a
     try {
       const manifest = await page.evaluate(() => __VIDEO_EXPORT__.getManifest());
       assert.equal(manifest.name, config.chart.title);
-      assert.equal(manifest.durationMs, 5000 + 2000 + (games.games.length + 1) * 1000 + 400 + 7000 + heroDuration + 3000);
+      assert.equal(manifest.durationMs, 5000 + 2000 + (games.games.length + 1) * gameDuration + 400 + 7000 + heroDuration + 3000);
       await prepare(page);
       const content = await page.evaluate(async () => {
         ScoreApplication.renderFrame({ timeMs: 7000, deltaMs: 0 });
@@ -408,7 +410,11 @@ test("1080p screenshots stay fixed across real waits, keyboard input, reset and 
     const shots = new Map();
     let from = 0;
     // Sample opening, winner transitions, chart width change, ranking reorder and final hold.
-    for (const index of [0, 330, 428, 600, 630, 650, 800, 4790, 4810, 4870, 4980, 5010, 5060, 5200]) {
+    const overview = Math.round(overviewStart * 60 / 1000);
+    const reorder = overview + 210;
+    const last = overview + 390;
+    for (const index of [0, 330, 428, 600, 630, 650, 800, overview - 36, overview - 12,
+        overview + 36, reorder - 30, reorder, reorder + 50, last]) {
       await advance(page, from, index);
       from = index + 1;
       const shot = await page.screenshot({ animations: "allow" });
@@ -418,14 +424,14 @@ test("1080p screenshots stay fixed across real waits, keyboard input, reset and 
     }
     await page.keyboard.press("Space");
     await page.waitForTimeout(80);
-    assert((await page.screenshot({ animations: "allow" })).equals(shots.get(5200)), "screenshot mismatch at frame 5200");
+    assert((await page.screenshot({ animations: "allow" })).equals(shots.get(last)), "screenshot mismatch during final hold");
     await page.evaluate(() => __VIDEO_EXPORT__.reset());
     await advance(page, 0, 0);
     assert((await page.screenshot({ animations: "allow" })).equals(shots.get(0)), "screenshot mismatch at frame 0");
     await advance(page, 1, 630); // VideoMaker pre-roll for a segment starting inside a table entrance.
     assert((await page.screenshot({ animations: "allow" })).equals(shots.get(630)), "screenshot mismatch at frame 630");
-    await advance(page, 631, 5010); // Continue pre-roll to a segment inside the leaderboard reorder.
-    assert((await page.screenshot({ animations: "allow" })).equals(shots.get(5010)), "screenshot mismatch at frame 5010");
+    await advance(page, 631, reorder); // Continue pre-roll to a segment inside the leaderboard reorder.
+    assert((await page.screenshot({ animations: "allow" })).equals(shots.get(reorder)), "screenshot mismatch during reorder");
     assert.deepEqual(page.pageErrors, []);
   } finally { await page.close(); }
 });
@@ -521,14 +527,14 @@ test("zero-duration phases and odd debug game counts retain correct layout and i
     await route.fulfill({ response, body });
   }));
   try {
-    assert.equal((await page.evaluate(() => __VIDEO_EXPORT__.getManifest())).durationMs, 14000 + heroDuration);
+    assert.equal((await page.evaluate(() => __VIDEO_EXPORT__.getManifest())).durationMs, 4 * gameDuration + 10000 + heroDuration);
     await prepare(page);
     await advance(page, 0, 0);
     assert.equal(await page.locator("#dashboard").getAttribute("data-phase"), "playing");
     assert.equal(await page.locator("#gameTable .game-table__card").count(), 1);
     await advance(page, 1, 180);
     assert.equal(await page.locator("#gameTable .game-table__card").count(), 3);
-    await advance(page, 181, 240);
+    await advance(page, 181, 360);
     assert.equal(await page.locator("#dashboard").getAttribute("data-phase"), "overview");
     assert(await page.locator("#teamTableSlot").isVisible());
     assert.equal(await page.locator(".team-table__title").count(), 0);
@@ -562,7 +568,7 @@ test("normal playback still pauses the whole page, resumes, reaches overview and
     const response = await route.fetch();
     const body = (await response.text()).replace(/backgroundHoldDuration: 5000/, "backgroundHoldDuration: 100")
         .replace(/entranceDuration: 2000/, "entranceDuration: 100")
-        .replace(/gameDuration: 1000/, "gameDuration: 150")
+        .replace(/gameDuration: 1500/, "gameDuration: 150")
         .replace(/restartDelay: 3000/, "restartDelay: 100");
     await route.fulfill({ response, body });
   });
@@ -677,7 +683,7 @@ test("ranking rows fill the panel and reserve a readable change column at every 
     }));
     try {
       await prepare(page, o);
-      await advance(page, 0, 1050); // Final ranking, after a complete short replay.
+      await advance(page, 0, 1170); // Final ranking, after a complete short replay.
       assert.equal(await page.locator(".team-table__title").count(), 0);
       assert.equal(await page.locator("#dataPanelTitle").textContent(), "队伍排名");
       assert.equal(await page.locator("#missionProgress").getAttribute("aria-valuenow"), "100");
@@ -856,7 +862,8 @@ test("opening fades the chart and waits for the first game before sliding in a w
           header:getComputedStyle(document.querySelector('.panel-header')).visibility,
           table:getComputedStyle(document.querySelector('.table-stage')).visibility,
           chartOpacity:Number(getComputedStyle(document.querySelector('#scoreChart')).opacity),
-          rankingTitle:document.querySelector("#dataPanelTitle").getClientRects().length,
+          panelTitle:document.querySelector("#dataPanelTitle").innerText,
+          panelHeight:document.querySelector(".table-instrument .panel-header").offsetHeight,
           cards:document.querySelectorAll(".game-table__card").length,
           progress:document.querySelector('#missionProgress').getAttribute('aria-valuenow')
         };
@@ -867,7 +874,8 @@ test("opening fades the chart and waits for the first game before sliding in a w
       assert.equal(state.panel,'visible');
       assert.equal(state.header,'visible');
       assert.equal(state.table,time<5000?'hidden':'visible');
-      assert.equal(state.rankingTitle,0);
+      assert.equal(state.panelTitle,"对局一位");
+      assert.equal(state.panelHeight,42);
       assert.equal(state.cards,Number(time>=7000));
       assert.equal(state.chartOpacity,time<5000?0:time<7000?.5:1);
       assert.equal(state.progress,'0');
@@ -904,7 +912,8 @@ test("fractional pixel ratios clear edge remnants and keep all dates inside the 
           ctx.fillStyle='#ff0000';ctx.fillRect(target.width-1,0,1,4);ctx.restore();
         };
         let clean=true;
-        for(let t=7000;t<79000;t+=375) {
+        const end = 7000 + Number(document.getElementById("missionGameTotal").textContent) * APP_CONFIG.animation.gameDuration;
+        for(let t=7000;t<end;t+=375) {
           dirtyEdge(canvas);createdCanvases.forEach(dirtyEdge);
           ScoreApplication.renderFrame({timeMs:t,deltaMs:375});
           for(const target of [canvas,...createdCanvases]) {
@@ -927,15 +936,15 @@ test("the ranking list leaves the bottom decorative pin unobstructed", async () 
     const page=await openExport(o);
     try {
       await prepare(page,o);
-      const gap=await page.evaluate(()=>{
-        ScoreApplication.renderFrame({timeMs:86000,deltaMs:100});
+      const gap=await page.evaluate(timeMs=>{
+        ScoreApplication.renderFrame({timeMs,deltaMs:100});
         const panel=document.querySelector('.table-instrument').getBoundingClientRect();
         const bottom=Math.max(...[...document.querySelectorAll('.team-table__row')].map(n=>n.getBoundingClientRect().bottom));
         const pin=getComputedStyle(document.querySelector('.table-instrument'),'::after');
         const scale=Number(document.getElementById('presentation').style.getPropertyValue('--presentation-scale'));
         const pinTop=panel.bottom-(1+parseFloat(pin.bottom)+parseFloat(pin.height))*scale;
         return (pinTop-bottom)/scale;
-      });
+      }, heroStart - 100);
       assert(gap>=5,'the last team row overlaps the bottom pin');
     } finally {await page.close();}
   }
@@ -957,11 +966,14 @@ test("winner cards share one smooth downward scroll and stop before fading into 
                 y: rect.top - box.top, bottom: rect.bottom - box.top };
             });
             return { cards, height: box.height, opacity: Number(root.style.opacity),
-              ranking: document.getElementById("dataPanelTitle").getClientRects().length > 0 };
+              heading: document.getElementById("dataPanelTitle").innerText };
           };
-          const end = 7000 + Number(document.getElementById("missionGameTotal").textContent) * 1000;
-          return { start: at(11000), middle: at(11300), fast: at(11600), slow: at(11800), next: at(12000),
-            hold: at(end), stopped: at(end + 360), still: at(end + 900), fade: at(end + 1200), overview: at(end + 1400) };
+          const duration = APP_CONFIG.animation.gameDuration;
+          const start = 7000 + 4 * duration;
+          const end = 7000 + Number(document.getElementById("missionGameTotal").textContent) * duration;
+          return { start: at(start), middle: at(start + 300), fast: at(start + 600), slow: at(start + 1050),
+            next: at(start + 1500), hold: at(end), stopped: at(end + 540), still: at(end + 1400),
+            fade: at(end + 1700), overview: at(end + 1900) };
         });
     const top = state => state.cards[0].y;
     const pitch = start.cards[1].y - top(start);
@@ -971,7 +983,7 @@ test("winner cards share one smooth downward scroll and stop before fading into 
     assert(middle.cards[4].y < middle.height && middle.cards[4].bottom > middle.height);
     assert.equal(fast.cards.filter(c => c.y >= 0 && c.bottom <= fast.height).length, 4);
     for (const frame of [start, middle, fast, slow, next]) {
-      assert(!frame.ranking);
+      assert.equal(frame.heading, "对局一位");
       assert.equal(frame.opacity, 1);
       frame.cards.forEach((card, i) => assert(Math.abs(card.y - top(frame) - i * pitch) < .1));
     }
@@ -983,7 +995,9 @@ test("winner cards share one smooth downward scroll and stop before fading into 
     assert.deepEqual(stopped, still);
     assert.equal(top(still), top(fade));
     assert.equal(fade.opacity, .5);
-    assert(overview.ranking && !overview.cards.length);
+    assert.equal(fade.heading, "对局一位");
+    assert.equal(overview.heading, "队伍排名");
+    assert.equal(overview.cards.length, 0);
     assert.deepEqual(page.pageErrors, []);
   } finally { await page.close(); }
 });
@@ -998,10 +1012,10 @@ test("repeated winners keep both portraits and ties share a single fixed-height 
   const page = await openExport(options(), page => page.route("**/2026-10/games.json", route => route.fulfill({ json: data })));
   try {
     await prepare(page);
-    await page.evaluate(() => ScoreApplication.renderFrame({ timeMs: 11500, deltaMs: 0 }));
+    await page.evaluate(() => ScoreApplication.renderFrame({ timeMs: 13750, deltaMs: 0 }));
     const cards = await page.locator(".game-table__card").evaluateAll(nodes => nodes.reverse().map(card => ({
       height: card.offsetHeight,
-      rank: card.querySelector(".game-table__rank").textContent,
+      rank: card.querySelector(".game-table__rank")?.textContent,
       names: [...card.querySelectorAll(".game-table__name")].map(name => name.textContent),
       images: [...card.querySelectorAll("img")].filter(img => img.naturalWidth > 0).length,
       points: card.querySelector(".game-table__points").textContent
@@ -1010,7 +1024,7 @@ test("repeated winners keep both portraits and ties share a single fixed-height 
     cards.forEach((card, index) => {
       const count = Math.max(1, index);
       assert.equal(card.height, cards[0].height);
-      assert.equal(card.rank, count > 1 ? "并列一位" : "一位");
+      assert.equal(card.rank, count > 1 ? "并列" : undefined);
       assert.deepEqual(card.names, players.slice(0, count).map(p => p.name));
       assert.equal(card.images, count * 2);
       assert.equal(card.points, "+" + players[0].teamPoint.toFixed(1) + "PT");
