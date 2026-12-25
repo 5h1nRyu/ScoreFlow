@@ -53,7 +53,39 @@
     return 1;
   }
 
-  function createCalendar(month, games) {
+  // 以小尺寸扫描透明留白，同队只测一次，原图仍用于高清导出。
+  function fitCalendarLogos(images) {
+    const canvas = document.createElement("canvas");
+    const size = 160;
+    canvas.width = canvas.height = size;
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    const boxes = new Map();
+    for (const image of images) {
+      if (!image.naturalWidth) continue;
+      if (!boxes.has(image.src)) {
+        ctx.clearRect(0, 0, size, size);
+        ctx.drawImage(image, 0, 0, size, size);
+        const pixels = ctx.getImageData(0, 0, size, size).data;
+        let left = size, top = size, right = 0, bottom = 0;
+        for (let y = 0; y < size; y++) {
+          for (let x = 0; x < size; x++) {
+            if (pixels[(y * size + x) * 4 + 3] < 12) continue;
+            left = Math.min(left, x);
+            top = Math.min(top, y);
+            right = Math.max(right, x + 1);
+            bottom = Math.max(bottom, y + 1);
+          }
+        }
+        const inset = [top, size - right, size - bottom, left]
+            .map(value => Math.max(0, value - 2) * 100 / size + "%");
+        boxes.set(image.src, right ? `inset(${inset.join(" ")})` : "none");
+      }
+      image.style.setProperty("object-view-box", boxes.get(image.src));
+    }
+  }
+
+  function createCalendar(month, games, teams) {
+    const teamInfo = new Map(teams.map(team => [team.name, team]));
     const [year, number] = month.split("-").map(Number);
     const first = (new Date(Date.UTC(year, number - 1, 1)).getUTCDay() + 6) % 7;
     const count = new Date(Date.UTC(year, number, 0)).getUTCDate();
@@ -76,13 +108,16 @@
     header.append(createElement("h2", "", "赛事日历"), createElement("time", "calendar__month", month));
     const grid = createElement("div", "calendar__grid");
     panel.append(header, grid);
-    for (const name of "一二三四五六日") grid.append(createElement("span", "calendar__weekday", name));
-    const weeks = Math.ceil((first + count) / 7);
+    for (const name of "一二三四五") grid.append(createElement("span", "calendar__weekday", name));
+    // 月初落在周末时从下周一开始，避免空出一整行。
+    const start = first >= 5 ? 8 - first : 1 - first;
+    const weeks = Math.ceil((count - start + 1) / 7);
     grid.style.gridTemplateRows = `24px repeat(${weeks}, minmax(0, 1fr))`;
     const stamps = [];
     const images = [];
     for (let i = 0; i < weeks * 7; i++) {
-      const day = i - first + 1;
+      if (i % 7 >= 5) continue;
+      const day = start + i;
       const cell = createElement("div", "calendar__day");
       grid.append(cell);
       if (day < 1 || day > count) continue;
@@ -96,9 +131,14 @@
         if (points !== best) continue;
         const logo = createImage("calendar__logo", "icons", team);
         images.push(logo);
-        stamp.append(logo);
+        const { color, shortName } = teamInfo.get(team);
+        const badge = createElement("div", "calendar__team");
+        badge.style.setProperty("--team-color", color);
+        badge.append(createElement("strong", "calendar__name", shortName), logo);
+        stamp.append(badge);
       }
       const columns = Math.ceil(Math.sqrt(stamp.childElementCount));
+      if (columns > 1) stamp.classList.add("calendar__stamp--tie");
       stamp.style.gridTemplateColumns = `repeat(${columns}, minmax(0, 1fr))`;
       cell.append(stamp);
       stamps.push({ stamp, after: record.last + 1 });
@@ -115,14 +155,14 @@
         const drop = Math.max(0, 1 - t / 0.58);
         const scale = 1 + 1.05 * drop ** 2 - 0.12 * Math.sin(Math.PI * t) ** 4;
         stamp.style.opacity = String(Math.min(1, t * 3));
-        stamp.style.transform = `scale(${scale}) rotate(${-5 - 12 * drop}deg)`;
+        stamp.style.transform = `scale(${scale}) rotate(${-15 * drop}deg)`;
         stamp.style.zIndex = t > 0 && t < 1 ? "2" : "1";
       }
     }
     return { panel, images, render };
   }
 
-  function createGameTable(root, teamTableSlot, games, config, month) {
+  function createGameTable(root, teamTableSlot, games, config, month, teams) {
     if (!(root instanceof HTMLElement) || !(teamTableSlot instanceof HTMLElement)) {
       throw new Error("game-table 需要有效的挂载元素");
     }
@@ -138,10 +178,11 @@
     if (fastDistanceRatio <= fastTimeRatio) throw new Error("快速阶段的位移比例必须大于时长比例");
 
     const cards = games.map(createCard);
-    const calendar = createCalendar(month, games);
+    const calendar = createCalendar(month, games, teams);
     root.after(calendar.panel);
     const images = cards.flatMap(card => Array.from(card.querySelectorAll("img")));
-    const ready = Promise.all(images.concat(calendar.images).map(image => ScoreResources.prepareImage(image)));
+    const ready = Promise.all(images.concat(calendar.images).map(image => ScoreResources.prepareImage(image)))
+        .then(() => fitCalendarLogos(calendar.images));
     const track = createElement("div", "game-table__track");
     root.replaceChildren(track);
 

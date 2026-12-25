@@ -219,7 +219,7 @@
       components.push(chart);
       const gameTable = GameTable.createGameTable(
           document.getElementById("gameTable"), document.getElementById("teamTableSlot"),
-          data.games, APP_CONFIG.gameTable, data.month
+          data.games, APP_CONFIG.gameTable, data.month, data.teams
       );
       components.push(gameTable);
       const teamTable = TeamTable.createTeamTable(
