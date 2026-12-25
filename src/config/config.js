@@ -62,7 +62,7 @@ const APP_CONFIG = Object.freeze({
     visibleCards: 4,
     gapRatio: 0.105,
     // 快速阶段占每场时长的比例，以及该阶段完成的位移比例
-    fastTimeRatio: 0.4,
+    fastTimeRatio: 0.6,
     fastDistanceRatio: 0.9,
     // 末场结束后，使用停留时间的前 36% 减速至静止
     stopTimeRatio: 0.36

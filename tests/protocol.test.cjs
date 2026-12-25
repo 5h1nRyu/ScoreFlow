@@ -960,7 +960,7 @@ test("winner cards share one smooth downward scroll and stop before fading into 
               ranking: document.getElementById("dataPanelTitle").getClientRects().length > 0 };
           };
           const end = 7000 + Number(document.getElementById("missionGameTotal").textContent) * 1000;
-          return { start: at(11000), middle: at(11200), fast: at(11400), slow: at(11700), next: at(12000),
+          return { start: at(11000), middle: at(11300), fast: at(11600), slow: at(11800), next: at(12000),
             hold: at(end), stopped: at(end + 360), still: at(end + 900), fade: at(end + 1200), overview: at(end + 1400) };
         });
     const top = state => state.cards[0].y;
