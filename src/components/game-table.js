@@ -53,7 +53,76 @@
     return 1;
   }
 
-  function createGameTable(root, teamTableSlot, games, config) {
+  function createCalendar(month, games) {
+    const [year, number] = month.split("-").map(Number);
+    const first = (new Date(Date.UTC(year, number - 1, 1)).getUTCDay() + 6) % 7;
+    const count = new Date(Date.UTC(year, number, 0)).getUTCDate();
+    const days = new Map();
+    games.forEach((game, index) => {
+      const match = game.info.match(/(\d+)月\s*(\d+)日/) || game.labelx?.match(/(\d+)\/(\d+)/);
+      if (!match || Number(match[1]) !== number || +match[2] < 1 || +match[2] > count) return;
+      const day = Number(match[2]);
+      if (!days.has(day)) days.set(day, { totals: new Map() });
+      const record = days.get(day);
+      record.last = index;
+      for (const { team, teamPoint } of game.players) {
+        // 以十分之一 PT 累计，避免浮点误差破坏并列判定。
+        record.totals.set(team, (record.totals.get(team) || 0) + Math.round(teamPoint * 10));
+      }
+    });
+
+    const panel = createElement("section", "calendar");
+    const header = createElement("header", "panel-header");
+    header.append(createElement("h2", "", "赛事日历"), createElement("time", "calendar__month", month));
+    const grid = createElement("div", "calendar__grid");
+    panel.append(header, grid);
+    for (const name of "一二三四五六日") grid.append(createElement("span", "calendar__weekday", name));
+    const weeks = Math.ceil((first + count) / 7);
+    grid.style.gridTemplateRows = `24px repeat(${weeks}, minmax(0, 1fr))`;
+    const stamps = [];
+    const images = [];
+    for (let i = 0; i < weeks * 7; i++) {
+      const day = i - first + 1;
+      const cell = createElement("div", "calendar__day");
+      grid.append(cell);
+      if (day < 1 || day > count) continue;
+      cell.append(createElement("span", "calendar__date", day));
+      const record = days.get(day);
+      if (!record) continue;
+      cell.classList.add("calendar__day--match");
+      const stamp = createElement("div", "calendar__stamp");
+      const best = Math.max(...record.totals.values());
+      for (const [team, points] of record.totals) {
+        if (points !== best) continue;
+        const logo = createImage("calendar__logo", "icons", team);
+        images.push(logo);
+        stamp.append(logo);
+      }
+      const columns = Math.ceil(Math.sqrt(stamp.childElementCount));
+      stamp.style.gridTemplateColumns = `repeat(${columns}, minmax(0, 1fr))`;
+      cell.append(stamp);
+      stamps.push({ stamp, after: record.last + 1 });
+    }
+
+    function render(state, opacity) {
+      panel.hidden = state.phase === "overview" || state.phase === "restart-hold";
+      panel.style.opacity = String(state.entranceProgress * opacity);
+      for (const { stamp, after } of stamps) {
+        const elapsed = state.cycleElapsed - state.introDuration - after * state.gameDuration;
+        stamp.hidden = elapsed < 0;
+        // 使用绝对播放时间，让跳帧、倒放和视频导出得到相同的落印效果。
+        const t = Math.max(0, Math.min(1, elapsed / 420));
+        const drop = Math.max(0, 1 - t / 0.58);
+        const scale = 1 + 1.05 * drop ** 2 - 0.12 * Math.sin(Math.PI * t) ** 4;
+        stamp.style.opacity = String(Math.min(1, t * 3));
+        stamp.style.transform = `scale(${scale}) rotate(${-5 - 12 * drop}deg)`;
+        stamp.style.zIndex = t > 0 && t < 1 ? "2" : "1";
+      }
+    }
+    return { panel, images, render };
+  }
+
+  function createGameTable(root, teamTableSlot, games, config, month) {
     if (!(root instanceof HTMLElement) || !(teamTableSlot instanceof HTMLElement)) {
       throw new Error("game-table 需要有效的挂载元素");
     }
@@ -69,8 +138,10 @@
     if (fastDistanceRatio <= fastTimeRatio) throw new Error("快速阶段的位移比例必须大于时长比例");
 
     const cards = games.map(createCard);
-    const ready = Promise.all(cards.flatMap(card => Array.from(card.querySelectorAll("img"),
-        image => ScoreResources.prepareImage(image))));
+    const calendar = createCalendar(month, games);
+    root.after(calendar.panel);
+    const images = cards.flatMap(card => Array.from(card.querySelectorAll("img")));
+    const ready = Promise.all(images.concat(calendar.images).map(image => ScoreResources.prepareImage(image)));
     const track = createElement("div", "game-table__track");
     root.replaceChildren(track);
 
@@ -78,7 +149,6 @@
     const slowSpeed = (1 - fastDistanceRatio) / (1 - fastTimeRatio);
     const stopDistance = slowSpeed * stopTimeRatio / 2;
     const pitch = 100 / (visibleCards + stopDistance);
-    const historySize = visibleCards + Number(stopDistance > gapRatio);
     track.style.gridAutoRows = `${pitch * (1 - gapRatio)}%`;
     track.style.rowGap = `${pitch * gapRatio}%`;
     let current = -1;
@@ -101,6 +171,7 @@
     function reset() {
       clearCards();
       root.hidden = true;
+      calendar.panel.hidden = true;
       teamTableSlot.hidden = true;
     }
 
@@ -109,27 +180,30 @@
       const index = state.tableCompletedGame;
       root.hidden = overview || index < 0;
       teamTableSlot.hidden = !overview;
+      const fade = state.tableLayoutProgress;
+      const opacity = 1 - fade * fade * (3 - 2 * fade);
+      calendar.render(state, opacity);
       if (root.hidden) {
         if (current !== -1) clearCards();
         return;
       }
 
       if (current !== index) {
-        // 只挂载可见区及下方即将离开的卡片，同一选手连续获胜也有独立的图片节点。
-        track.replaceChildren(...cards.slice(Math.max(0, index - historySize), index + 1).reverse());
+        // 仅保留最近的场次，同一选手连续获胜也有独立的图片节点。
+        track.replaceChildren(...cards.slice(Math.max(0, index + 1 - visibleCards), index + 1).reverse());
         current = index;
       }
       const time = (state.cycleElapsed - state.introDuration) / state.gameDuration - index;
       const offset = (distance(time) - 1 + gapRatio) * pitch;
       track.style.transform = `translate3d(0, ${offset}%, 0)`;
-      const fade = state.tableLayoutProgress;
-      root.style.opacity = String(1 - fade * fade * (3 - 2 * fade));
+      root.style.opacity = String(opacity);
     }
 
     return Object.freeze({
       ready, render, reset,
       destroy() {
         reset();
+        calendar.panel.remove();
         cards.length = 0;
         root.replaceChildren();
       }

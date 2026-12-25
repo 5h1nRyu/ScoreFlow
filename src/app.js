@@ -219,7 +219,7 @@
       components.push(chart);
       const gameTable = GameTable.createGameTable(
           document.getElementById("gameTable"), document.getElementById("teamTableSlot"),
-          data.games, APP_CONFIG.gameTable
+          data.games, APP_CONFIG.gameTable, data.month
       );
       components.push(gameTable);
       const teamTable = TeamTable.createTeamTable(
@@ -250,7 +250,7 @@
       timeline.subscribe(state => {
         const view = scoreState(state);
         gameTable.render(view);
-        const heading = view.phase === "overview" || view.phase === "restart-hold" ? "队伍排名" : "对局一位";
+        const heading = view.phase === "overview" || view.phase === "restart-hold" ? "队伍排名" : "一位展示";
         if (panelTitle.textContent !== heading) panelTitle.textContent = heading;
       });
       timeline.subscribe(state => teamTable.render(scoreState(state)));

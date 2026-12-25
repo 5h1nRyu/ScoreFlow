@@ -59,7 +59,7 @@ const APP_CONFIG = Object.freeze({
 
   gameTable: Object.freeze({
     // 每场移动一个卡位，间距为卡位高度的比例
-    visibleCards: 4,
+    visibleCards: 2,
     gapRatio: 0.105,
     // 快速阶段占每场时长的比例，以及该阶段完成的位移比例
     fastTimeRatio: 0.4,
