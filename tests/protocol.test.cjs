@@ -1018,7 +1018,7 @@ test("repeated winners keep both portraits and ties share a single fixed-height 
       rank: card.querySelector(".game-table__rank")?.textContent,
       names: [...card.querySelectorAll(".game-table__name")].map(name => name.textContent),
       images: [...card.querySelectorAll("img")].filter(img => img.naturalWidth > 0).length,
-      points: card.querySelector(".game-table__points").textContent
+      points: [...card.querySelectorAll(".game-table__points")].map(node => node.textContent)
     })));
     assert.equal(cards.length, 5);
     cards.forEach((card, index) => {
@@ -1027,7 +1027,7 @@ test("repeated winners keep both portraits and ties share a single fixed-height 
       assert.equal(card.rank, count > 1 ? "并列" : undefined);
       assert.deepEqual(card.names, players.slice(0, count).map(p => p.name));
       assert.equal(card.images, count * 2);
-      assert.equal(card.points, "+" + players[0].teamPoint.toFixed(1) + "PT");
+      assert.deepEqual(card.points, Array(count).fill(players[0].score.toLocaleString("zh-CN") + "点"));
     });
     assert.deepEqual(page.pageErrors, []);
   } finally { await page.close(); }

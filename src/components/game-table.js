@@ -27,9 +27,8 @@
     for (const player of winners) {
       const entry = createElement("div", "game-table__entry");
       entry.style.setProperty("--team-color", player.teamColor);
-      const points = createElement("strong", "game-table__points",
-          (player.teamPoint > 0 ? "+" : "") + player.teamPoint.toFixed(1));
-      points.append(createElement("small", "game-table__unit", "PT"));
+      const points = createElement("strong", "game-table__points", player.score.toLocaleString("zh-CN"));
+      points.append(createElement("small", "game-table__unit", "点"));
       entry.append(
           createImage("game-table__logo", "icons", player.team),
           createElement("strong", "game-table__name", player.name),
